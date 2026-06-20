@@ -1,0 +1,74 @@
+-- TodayFocuse 数据库 Schema v1
+
+CREATE TABLE IF NOT EXISTS goals (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  description TEXT,
+  type TEXT NOT NULL CHECK(type IN ('week','month','year')),
+  start_date TEXT NOT NULL,
+  end_date TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','completed','archived')),
+  color TEXT DEFAULT '#6366f1',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_goals_type ON goals(type);
+CREATE INDEX IF NOT EXISTS idx_goals_status ON goals(status);
+
+CREATE TABLE IF NOT EXISTS milestones (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  goal_id INTEGER NOT NULL,
+  title TEXT NOT NULL,
+  due_date TEXT,
+  completed INTEGER NOT NULL DEFAULT 0,
+  sort_order INTEGER DEFAULT 0,
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (goal_id) REFERENCES goals(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_milestones_goal ON milestones(goal_id);
+
+CREATE TABLE IF NOT EXISTS tasks (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  notes TEXT,
+  goal_id INTEGER,
+  milestone_id INTEGER,
+  due_date TEXT,
+  scheduled_date TEXT,
+  priority INTEGER DEFAULT 1 CHECK(priority IN (0,1,2)),
+  status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','completed','cancelled')),
+  completed_at TEXT,
+  estimated_pomodoros INTEGER DEFAULT 0,
+  actual_pomodoros INTEGER DEFAULT 0,
+  sort_order INTEGER DEFAULT 0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  FOREIGN KEY (goal_id) REFERENCES goals(id) ON DELETE SET NULL,
+  FOREIGN KEY (milestone_id) REFERENCES milestones(id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS idx_tasks_scheduled ON tasks(scheduled_date);
+CREATE INDEX IF NOT EXISTS idx_tasks_goal ON tasks(goal_id);
+CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(status);
+CREATE INDEX IF NOT EXISTS idx_tasks_due ON tasks(due_date);
+
+CREATE TABLE IF NOT EXISTS pomodoro_sessions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  task_id INTEGER,
+  goal_id INTEGER,
+  started_at TEXT NOT NULL,
+  completed_at TEXT,
+  duration_minutes INTEGER NOT NULL,
+  type TEXT NOT NULL CHECK(type IN ('focus','short_break','long_break')),
+  cancelled INTEGER DEFAULT 0,
+  FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE SET NULL,
+  FOREIGN KEY (goal_id) REFERENCES goals(id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS idx_pomo_started ON pomodoro_sessions(started_at);
+CREATE INDEX IF NOT EXISTS idx_pomo_task ON pomodoro_sessions(task_id);
+
+CREATE TABLE IF NOT EXISTS daily_reviews (
+  date TEXT PRIMARY KEY,
+  mood INTEGER,
+  content TEXT,
+  updated_at TEXT NOT NULL
+);
