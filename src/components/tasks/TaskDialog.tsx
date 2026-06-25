@@ -22,7 +22,7 @@ const blank = (scheduled?: string, goalId?: number | null): TaskInput => ({
   scheduled_date: scheduled ?? null,
   priority: 1,
   estimated_pomodoros: 1,
-  goal_weight: 0,
+  parent_increment: 0,
   repeat_type: 'none'
 })
 
@@ -43,7 +43,7 @@ export function TaskDialog({ open, onClose, task, goals, defaultScheduled, defau
           scheduled_date: task.scheduled_date,
           priority: task.priority,
           estimated_pomodoros: task.estimated_pomodoros,
-          goal_weight: task.goal_weight ?? 0,
+          parent_increment: task.parent_increment ?? 0,
           repeat_type: task.repeat_type ?? 'none'
         })
       } else {
@@ -97,7 +97,7 @@ export function TaskDialog({ open, onClose, task, goals, defaultScheduled, defau
               onChange={(e) => setForm({ ...form, goal_id: e.target.value ? Number(e.target.value) : null })}
             >
               <option value="">未关联</option>
-              {goals.map((g) => (
+              {goals.filter((g) => g.level === 'small').map((g) => (
                 <option key={g.id} value={g.id}>{g.title}</option>
               ))}
             </select>
@@ -147,16 +147,15 @@ export function TaskDialog({ open, onClose, task, goals, defaultScheduled, defau
           </label>
           {form.goal_id && (
             <label className="space-y-1 block">
-              <span className="text-xs text-muted">目标权重 (%)</span>
+              <span className="text-xs text-muted">完成后给目标 +N</span>
               <input
                 type="number"
                 min={0}
-                max={100}
                 className="input w-24"
-                value={form.goal_weight ?? 0}
-                onChange={(e) => setForm({ ...form, goal_weight: Math.min(100, Math.max(0, Number(e.target.value) || 0)) })}
+                value={form.parent_increment ?? 0}
+                onChange={(e) => setForm({ ...form, parent_increment: Math.max(0, Number(e.target.value) || 0) })}
               />
-              <span className="text-[10px] text-muted">0 表示等权重</span>
+              <span className="text-[10px] text-muted">0 = 完成时不影响目标进度</span>
             </label>
           )}
         </div>
