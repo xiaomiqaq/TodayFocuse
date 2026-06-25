@@ -42,15 +42,15 @@ export const REPEAT_LABELS: Record<string, string> = {
 }
 
 export const GOAL_LEVEL_LABELS: Record<string, string> = {
-  short: '短期目标',
-  long: '长期目标'
+  big: '大目标',
+  small: '小目标'
 }
 
-export const GOAL_LEVEL_ORDER: string[] = ['short', 'long']
+export const GOAL_LEVEL_ORDER: string[] = ['big', 'small']
 
 export const GOAL_LEVEL_HINTS: Record<string, string> = {
-  short: '几个月内',
-  long: '1 年以上'
+  big: '宏观目标,需要继续拆解',
+  small: '已拆到底,可直接关联任务'
 }
 
 export const GOAL_COLORS = [
