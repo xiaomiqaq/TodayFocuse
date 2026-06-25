@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Plus, CheckCircle2, ListTodo, Flame, ChevronDown } from 'lucide-react'
+import { Plus, CheckCircle2, ListTodo, Flame, ChevronDown, Play, X, Target } from 'lucide-react'
 import { useTaskStore } from '@/stores/taskStore'
 import { useGoalStore } from '@/stores/goalStore'
 import { usePomodoroStore } from '@/stores/pomodoroStore'
@@ -10,10 +10,15 @@ import { todayKey, prettyDate } from '@/lib/utils'
 import type { Task } from '@/lib/types'
 
 export function TodayPage() {
-  const { today, loadToday } = useTaskStore()
+  const {
+    today, loadToday,
+    focusTaskId, focusIsManual,
+    setFocusTask, toggleComplete
+  } = useTaskStore()
   const goals = useGoalStore((s) => s.goals)
   const loadGoals = useGoalStore((s) => s.load)
   const completedFocusCount = usePomodoroStore((s) => s.completedFocusCount)
+  const pomodoroStart = usePomodoroStore((s) => s.start)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<Task | null>(null)
   const [quickTitle, setQuickTitle] = useState('')
@@ -27,6 +32,17 @@ export function TodayPage() {
 
   const pending = useMemo(() => today.filter((t) => t.status === 'pending'), [today])
   const completed = useMemo(() => today.filter((t) => t.status === 'completed'), [today])
+
+  const focusTask = useMemo(
+    () => today.find((t) => t.id === focusTaskId && t.status === 'pending') ?? null,
+    [today, focusTaskId]
+  )
+
+  // 非聚焦的待办(聚焦任务已在顶部卡片显示,列表里不重复)
+  const otherPending = useMemo(
+    () => pending.filter((t) => t.id !== focusTask?.id),
+    [pending, focusTask?.id]
+  )
 
   const onQuickAdd = async () => {
     if (!quickTitle.trim()) return
@@ -46,6 +62,16 @@ export function TodayPage() {
         <StatCard icon={<CheckCircle2 size={16} />} label="已完成" value={completed.length} color="text-success" />
         <StatCard icon={<Flame size={16} />} label="专注(本轮)" value={completedFocusCount} color="text-warning" />
       </div>
+
+      {focusTask && (
+        <FocusCard
+          task={focusTask}
+          isManual={focusIsManual}
+          onPlay={() => pomodoroStart(focusTask.id, focusTask.goal_id)}
+          onUnpin={() => setFocusTask(null)}
+          onComplete={() => toggleComplete(focusTask)}
+        />
+      )}
 
       <div className="card mb-4">
         <div className="flex items-center gap-2 p-2">
@@ -80,8 +106,13 @@ export function TodayPage() {
           />
         )}
 
-        {pending.map((t) => (
-          <TaskItem key={t.id} task={t} onEdit={(task) => { setEditing(task); setDialogOpen(true) }} />
+        {otherPending.map((t) => (
+          <TaskItem
+            key={t.id}
+            task={t}
+            onPin={() => setFocusTask(t.id)}
+            onEdit={(task) => { setEditing(task); setDialogOpen(true) }}
+          />
         ))}
 
         {completed.length > 0 && (
@@ -111,6 +142,66 @@ export function TodayPage() {
         goals={goals}
         defaultScheduled={todayKey()}
       />
+    </div>
+  )
+}
+
+function FocusCard({
+  task, isManual, onPlay, onUnpin, onComplete
+}: {
+  task: Task
+  isManual: boolean
+  onPlay: () => void
+  onUnpin: () => void
+  onComplete: () => void
+}) {
+  return (
+    <div className="card p-4 mb-4 ring-2 ring-accent/30 bg-gradient-to-br from-accent/5 to-transparent">
+      <div className="flex items-center gap-2 mb-1">
+        <span className="text-[10px] uppercase tracking-wider text-accent font-bold">今日聚焦</span>
+        {!isManual && (
+          <span className="text-[10px] text-muted">· 自动推荐</span>
+        )}
+      </div>
+      <div className="flex items-center gap-3">
+        <button
+          onClick={onComplete}
+          className="w-6 h-6 rounded-full border-2 border-accent/40 hover:border-accent flex items-center justify-center shrink-0"
+          title="标记完成"
+        />
+        <div className="flex-1 min-w-0">
+          <div className="text-base font-semibold truncate">{task.title}</div>
+          {task.goal_title && (
+            <div className="flex items-center gap-2 mt-1">
+              <span
+                className="chip text-white text-[10px]"
+                style={{ backgroundColor: task.goal_color ?? '#6366f1' }}
+              >
+                <Target size={10} /> {task.goal_title}
+              </span>
+              {task.parent_increment > 0 && (
+                <span className="chip bg-accent/10 text-accent text-[10px] tabular-nums">
+                  完成后 +{task.parent_increment}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+        <button
+          className="btn-primary !py-2 !px-3"
+          onClick={onPlay}
+          title="开始番茄钟"
+        >
+          <Play size={14} />
+        </button>
+        <button
+          className="btn-ghost !p-1.5 text-muted hover:!text-danger"
+          onClick={onUnpin}
+          title="取消置顶"
+        >
+          <X size={14} />
+        </button>
+      </div>
     </div>
   )
 }

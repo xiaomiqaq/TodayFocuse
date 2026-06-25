@@ -5,6 +5,8 @@ interface TaskStore {
   today: Task[]
   byGoal: Record<number, Task[]>
   loading: boolean
+  focusTaskId: number | null
+  focusIsManual: boolean
   loadToday: () => Promise<void>
   loadByGoal: (goalId: number) => Promise<void>
   addTask: (input: TaskInput) => Promise<Task>
@@ -12,18 +14,30 @@ interface TaskStore {
   removeTask: (id: number) => Promise<void>
   toggleComplete: (task: Task) => Promise<void>
   reorder: (ids: number[]) => Promise<void>
+  setFocusTask: (taskId: number | null) => Promise<void>
+  refreshFocus: () => Promise<void>
 }
+
+const todayStr = () => new Date().toISOString().slice(0, 10)
 
 export const useTaskStore = create<TaskStore>((set, get) => ({
   today: [],
   byGoal: {},
   loading: false,
+  focusTaskId: null,
+  focusIsManual: false,
 
   loadToday: async () => {
-    const today = new Date().toISOString().slice(0, 10)
+    const today = todayStr()
     set({ loading: true })
     const items = await window.api.tasks.list({ scheduled_date: today })
     set({ today: items, loading: false })
+    try {
+      const focus = await window.api.tasks.ensureDailyFocus(today)
+      set({ focusTaskId: focus.task_id, focusIsManual: focus.is_manual })
+    } catch {
+      set({ focusTaskId: null, focusIsManual: false })
+    }
   },
 
   loadByGoal: async (goalId) => {
@@ -33,16 +47,18 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
 
   addTask: async (input) => {
     const task = await window.api.tasks.create(input)
-    const today = new Date().toISOString().slice(0, 10)
+    const today = todayStr()
     if (task.scheduled_date === today) {
       set((s) => ({ today: [task, ...s.today] }))
     } else if (task.repeat_type !== 'none') {
-      // 重复任务:重新拉取今日列表以包含适用的任务
       await get().loadToday()
+      return task
     }
-    // 刷新关联目标的缓存
     if (task.goal_id && get().byGoal[task.goal_id]) {
       await get().loadByGoal(task.goal_id)
+    }
+    if (task.scheduled_date === today) {
+      await get().refreshFocus()
     }
     return task
   },
@@ -53,6 +69,7 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
     if (updated.goal_id && get().byGoal[updated.goal_id]) {
       await get().loadByGoal(updated.goal_id)
     }
+    await get().refreshFocus()
   },
 
   removeTask: async (id) => {
@@ -62,18 +79,24 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
       for (const [gid, list] of Object.entries(s.byGoal)) {
         byGoal[Number(gid)] = list.filter((t) => t.id !== id)
       }
-      return { today: s.today.filter((t) => t.id !== id), byGoal }
+      const nextFocus = s.focusTaskId === id ? null : s.focusTaskId
+      return {
+        today: s.today.filter((t) => t.id !== id),
+        byGoal,
+        focusTaskId: nextFocus
+      }
     })
+    await get().refreshFocus()
   },
 
   toggleComplete: async (task) => {
-    // 重复任务:按日完成记录切换;非重复任务:切换 status
     if (task.repeat_type !== 'none') {
-      const today = new Date().toISOString().slice(0, 10)
+      const today = todayStr()
       const { completed } = await window.api.tasks.toggleCompletion(task.id, today)
       set((s) => ({
         today: s.today.map((t) => (t.id === task.id ? { ...t, completed_today: completed } : t))
       }))
+      await get().refreshFocus()
       return
     }
     const next = task.status === 'completed' ? 'pending' : 'completed'
@@ -82,5 +105,21 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
 
   reorder: async (ids) => {
     await window.api.tasks.reorder(ids)
+  },
+
+  setFocusTask: async (taskId) => {
+    const today = todayStr()
+    await window.api.tasks.setDailyFocus({ date: today, task_id: taskId })
+    set({ focusTaskId: taskId, focusIsManual: true })
+  },
+
+  refreshFocus: async () => {
+    const today = todayStr()
+    try {
+      const focus = await window.api.tasks.ensureDailyFocus(today)
+      set({ focusTaskId: focus.task_id, focusIsManual: focus.is_manual })
+    } catch {
+      /* ignore */
+    }
   }
 }))

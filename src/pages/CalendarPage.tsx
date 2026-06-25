@@ -11,7 +11,22 @@ import { TaskDialog } from '@/components/tasks/TaskDialog'
 import { useGoalStore } from '@/stores/goalStore'
 import { Empty } from '@/components/ui/Empty'
 import { cn, toDateKey } from '@/lib/utils'
-import type { Task } from '@/lib/types'
+import type { Task, RepeatType } from '@/lib/types'
+
+// 重复任务是否在 dateKey 当天适用(镜像后端 tasks:list 的逻辑)
+function repeatApplies(task: Task, dateKey: string): boolean {
+  if (task.repeat_type === 'none') return false
+  const start = task.scheduled_date ?? task.created_at.slice(0, 10)
+  if (dateKey < start) return false
+  const dow = new Date(dateKey + 'T00:00:00').getDay() // 0=Sun, 6=Sat
+  if (task.repeat_type === 'daily') return true
+  if (task.repeat_type === 'weekdays') return dow !== 0 && dow !== 6
+  if (task.repeat_type === 'weekly') {
+    const startDow = new Date(start + 'T00:00:00').getDay()
+    return dow === startDow
+  }
+  return false
+}
 
 export function CalendarPage() {
   const [cursor, setCursor] = useState(new Date())
@@ -52,14 +67,25 @@ export function CalendarPage() {
 
   const tasksByDate = useMemo(() => {
     const m = new Map<string, Task[]>()
+    const dayKeys = days.map(toDateKey)
     for (const t of allTasks) {
+      if (t.repeat_type !== 'none') {
+        // 重复任务:在日历视图的每个适用日展开显示
+        for (const key of dayKeys) {
+          if (repeatApplies(t, key)) {
+            if (!m.has(key)) m.set(key, [])
+            m.get(key)!.push(t)
+          }
+        }
+        continue
+      }
       if (!t.scheduled_date && !t.due_date) continue
       const key = t.scheduled_date ?? t.due_date!
       if (!m.has(key)) m.set(key, [])
       m.get(key)!.push(t)
     }
     return m
-  }, [allTasks])
+  }, [allTasks, days])
 
   const selectedKey = toDateKey(selectedDate)
   const selectedTasks = tasksByDate.get(selectedKey) ?? []

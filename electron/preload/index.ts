@@ -20,7 +20,9 @@ const api: Api = {
     update: (id, patch) => ipcRenderer.invoke('tasks:update', id, patch),
     remove: (id) => ipcRenderer.invoke('tasks:remove', id),
     reorder: (ids) => ipcRenderer.invoke('tasks:reorder', ids),
-    toggleCompletion: (taskId, dateKey) => ipcRenderer.invoke('tasks:toggleCompletion', taskId, dateKey)
+    toggleCompletion: (taskId, dateKey) => ipcRenderer.invoke('tasks:toggleCompletion', taskId, dateKey),
+    ensureDailyFocus: (date) => ipcRenderer.invoke('tasks:ensureDailyFocus', date),
+    setDailyFocus: (input) => ipcRenderer.invoke('tasks:setDailyFocus', input)
   },
   pomodoro: {
     list: (filter) => ipcRenderer.invoke('pomodoro:list', filter ?? null),
