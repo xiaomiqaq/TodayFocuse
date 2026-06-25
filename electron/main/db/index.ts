@@ -46,9 +46,13 @@ function tableSql(db: Database.Database, table: string): string {
 
 function runMigrations(db: Database.Database): void {
   migrateGoalsLevelV3(db)
+  migrateGoalsLevelV4(db)
   migrateTasksGoalWeight(db)
   migrateTasksRepeat(db)
   migrateGoalsParent(db)
+  migrateGoalsQuantity(db)
+  migrateTasksParentIncrement(db)
+  migrateDailyFocus(db)
 }
 
 // 把 goals.level 收敛到 ('short','long');兼容历史 v1(type 列) 与 v2(year/mid/far)
@@ -87,6 +91,44 @@ function migrateGoalsLevelV3(db: Database.Database): void {
   `)
 }
 
+// 把 goals.level 从 ('short','long') 收敛到 ('big','small')
+function migrateGoalsLevelV4(db: Database.Database): void {
+  const cols = tableColumns(db, 'goals')
+  if (cols.length === 0) return // 表不存在,schema.sql 创建
+
+  const sql = tableSql(db, 'goals')
+  if (sql.includes("'big'") && sql.includes("'small'")) return // 已是最新
+
+  const levelExpr = `CASE level WHEN 'short' THEN 'small' WHEN 'long' THEN 'big' ELSE 'big' END`
+
+  db.exec(`
+    CREATE TABLE goals_new (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      description TEXT,
+      level TEXT NOT NULL DEFAULT 'big' CHECK(level IN ('big','small')),
+      parent_id INTEGER,
+      parent_weight INTEGER NOT NULL DEFAULT 0,
+      target_value INTEGER,
+      current_value INTEGER NOT NULL DEFAULT 0,
+      start_date TEXT NOT NULL,
+      end_date TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','completed','archived')),
+      color TEXT DEFAULT '#6366f1',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    INSERT INTO goals_new (id, title, description, level, parent_id, parent_weight, target_value, current_value, start_date, end_date, status, color, created_at, updated_at)
+      SELECT id, title, description, ${levelExpr}, parent_id, parent_weight, target_value, current_value, start_date, end_date, status, color, created_at, updated_at
+      FROM goals;
+    DROP TABLE goals;
+    ALTER TABLE goals_new RENAME TO goals;
+    CREATE INDEX IF NOT EXISTS idx_goals_level ON goals(level);
+    CREATE INDEX IF NOT EXISTS idx_goals_status ON goals(status);
+    CREATE INDEX IF NOT EXISTS idx_goals_parent ON goals(parent_id);
+  `)
+}
+
 // 给 tasks 增加 goal_weight 列(0 表示等权重)
 function migrateTasksGoalWeight(db: Database.Database): void {
   const cols = tableColumns(db, 'tasks')
@@ -114,4 +156,32 @@ function migrateGoalsParent(db: Database.Database): void {
     db.exec('ALTER TABLE goals ADD COLUMN parent_weight INTEGER NOT NULL DEFAULT 0')
   }
   db.exec('CREATE INDEX IF NOT EXISTS idx_goals_parent ON goals(parent_id)')
+}
+
+// daily_focus 表(今日聚焦任务记录) - 仅在表不存在时建表 + 索引
+function migrateDailyFocus(db: Database.Database): void {
+  const cols = tableColumns(db, 'daily_focus')
+  if (cols.length === 0) return // 将由 schema.sql 创建
+  db.exec('CREATE INDEX IF NOT EXISTS idx_daily_focus_task ON daily_focus(task_id)')
+}
+
+// 给 goals 增加 target_value 与 current_value(数量型进度)
+function migrateGoalsQuantity(db: Database.Database): void {
+  const cols = tableColumns(db, 'goals')
+  if (cols.length === 0) return
+  if (!cols.some((c) => c.name === 'target_value')) {
+    db.exec('ALTER TABLE goals ADD COLUMN target_value INTEGER')
+  }
+  if (!cols.some((c) => c.name === 'current_value')) {
+    db.exec('ALTER TABLE goals ADD COLUMN current_value INTEGER NOT NULL DEFAULT 0')
+  }
+}
+
+// 给 tasks 增加 parent_increment 列(完成时父目标 current += N)
+function migrateTasksParentIncrement(db: Database.Database): void {
+  const cols = tableColumns(db, 'tasks')
+  if (cols.length === 0) return
+  if (!cols.some((c) => c.name === 'parent_increment')) {
+    db.exec('ALTER TABLE tasks ADD COLUMN parent_increment INTEGER NOT NULL DEFAULT 0')
+  }
 }

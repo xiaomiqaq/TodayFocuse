@@ -4,9 +4,11 @@ CREATE TABLE IF NOT EXISTS goals (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   title TEXT NOT NULL,
   description TEXT,
-  level TEXT NOT NULL DEFAULT 'long' CHECK(level IN ('short','long')),
+  level TEXT NOT NULL DEFAULT 'big' CHECK(level IN ('big','small')),
   parent_id INTEGER,
   parent_weight INTEGER NOT NULL DEFAULT 0,
+  target_value INTEGER,
+  current_value INTEGER NOT NULL DEFAULT 0,
   start_date TEXT NOT NULL,
   end_date TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','completed','archived')),
@@ -44,6 +46,7 @@ CREATE TABLE IF NOT EXISTS tasks (
   estimated_pomodoros INTEGER DEFAULT 0,
   actual_pomodoros INTEGER DEFAULT 0,
   goal_weight INTEGER NOT NULL DEFAULT 0,
+  parent_increment INTEGER NOT NULL DEFAULT 0,
   repeat_type TEXT NOT NULL DEFAULT 'none' CHECK(repeat_type IN ('none','daily','weekdays','weekly')),
   sort_order INTEGER DEFAULT 0,
   created_at TEXT NOT NULL,
@@ -89,4 +92,12 @@ CREATE TABLE IF NOT EXISTS daily_reviews (
   content TEXT,
   updated_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS daily_focus (
+  date TEXT PRIMARY KEY,
+  task_id INTEGER NOT NULL,
+  is_manual INTEGER NOT NULL DEFAULT 0,
+  set_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_daily_focus_task ON daily_focus(task_id);
 `
