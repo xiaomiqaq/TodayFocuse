@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Dialog } from '@/components/ui/Dialog'
 import type { Goal, GoalInput, GoalLevel } from '@/lib/types'
-import { GOAL_LEVEL_LABELS, GOAL_LEVEL_HINTS, GOAL_LEVEL_ORDER, GOAL_COLORS } from '@/lib/utils'
+import { GOAL_COLORS } from '@/lib/utils'
 import { useGoalStore } from '@/stores/goalStore'
 
 interface Props {
   open: boolean
   onClose: () => void
   goal?: Goal | null
+  defaultParentId?: number | null
 }
 
 function getDescendants(goalId: number, goals: Goal[]): Set<number> {
@@ -31,34 +32,37 @@ function defaultsFor(level: GoalLevel): { start: string; end: string } {
   const start = new Date(now)
   start.setHours(0, 0, 0, 0)
   const end = new Date(start)
-  if (level === 'short') end.setMonth(end.getMonth() + 3)
+  if (level === 'small') end.setMonth(end.getMonth() + 3)
   else end.setFullYear(end.getFullYear() + 1)
   return { start: fmt(start), end: fmt(end) }
 }
 
+const levelFromParent = (pid: number | null): GoalLevel => (pid == null ? 'big' : 'small')
+
 const blank: GoalInput = {
   title: '',
   description: '',
-  level: 'long',
+  level: 'big',
   parent_id: null,
   parent_weight: 0,
-  start_date: defaultsFor('long').start,
-  end_date: defaultsFor('long').end,
+  target_value: null,
+  current_value: 0,
+  start_date: defaultsFor('big').start,
+  end_date: defaultsFor('big').end,
   color: GOAL_COLORS[0]
 }
 
-export function GoalDialog({ open, onClose, goal }: Props) {
+export function GoalDialog({ open, onClose, goal, defaultParentId }: Props) {
   const add = useGoalStore((s) => s.add)
   const update = useGoalStore((s) => s.update)
   const goals = useGoalStore((s) => s.goals)
   const [form, setForm] = useState<GoalInput>(blank)
 
-  // 父目标候选:排除自身与所有后代(防环)
+  // 父目标候选:仅 big goal,排除自身与所有后代(防环)
   const parentCandidates = useMemo(() => {
-    if (!goal) return goals
-    const forbidden = getDescendants(goal.id, goals)
-    forbidden.add(goal.id)
-    return goals.filter((g) => !forbidden.has(g.id))
+    const forbidden = goal ? getDescendants(goal.id, goals) : new Set<number>()
+    if (goal) forbidden.add(goal.id)
+    return goals.filter((g) => g.level === 'big' && !forbidden.has(g.id))
   }, [goals, goal])
 
   useEffect(() => {
@@ -70,28 +74,26 @@ export function GoalDialog({ open, onClose, goal }: Props) {
           level: goal.level,
           parent_id: goal.parent_id,
           parent_weight: goal.parent_weight,
+          target_value: goal.target_value,
+          current_value: goal.current_value,
           start_date: goal.start_date,
           end_date: goal.end_date,
           color: goal.color
         })
       } else {
-        setForm(blank)
+        const pid = defaultParentId ?? null
+        setForm({ ...blank, parent_id: pid, level: levelFromParent(pid) })
       }
     }
-  }, [open, goal])
-
-  const onChangeLevel = (level: GoalLevel) => {
-    // 仅在用户没有改过日期(或新建)时自动套用默认区间
-    const { start, end } = defaultsFor(level)
-    setForm((f) => ({ ...f, level, start_date: start, end_date: end }))
-  }
+  }, [open, goal, defaultParentId])
 
   const onSubmit = async () => {
     if (!form.title.trim()) return
+    const payload = { ...form, level: levelFromParent(form.parent_id ?? null) }
     if (goal) {
-      await update(goal.id, { ...form, title: form.title.trim() })
+      await update(goal.id, { ...payload, title: form.title.trim() })
     } else {
-      await add({ ...form, title: form.title.trim() })
+      await add({ ...payload, title: form.title.trim() })
     }
     onClose()
   }
@@ -108,55 +110,71 @@ export function GoalDialog({ open, onClose, goal }: Props) {
         />
 
         <div>
-          <div className="text-xs text-muted mb-1.5">等级</div>
-          <div className="grid grid-cols-2 gap-1.5">
-            {GOAL_LEVEL_ORDER.map((lv) => (
+          <div className="text-xs text-muted mb-1.5 flex items-center justify-between">
+            <span>目标数量(可选)</span>
+            {form.target_value != null && (
               <button
-                key={lv}
                 type="button"
-                className={`p-2 rounded-lg border text-left transition-colors ${
-                  form.level === lv
-                    ? 'border-accent bg-accent/10'
-                    : 'border-border hover:bg-surface-2'
-                }`}
-                onClick={() => onChangeLevel(lv as GoalLevel)}
+                className="text-[10px] text-muted hover:text-fg underline"
+                onClick={() => setForm({ ...form, target_value: null, current_value: 0 })}
               >
-                <div className="text-sm font-medium">{GOAL_LEVEL_LABELS[lv]}</div>
-                <div className="text-[11px] text-muted mt-0.5">{GOAL_LEVEL_HINTS[lv]}</div>
+                清除
               </button>
-            ))}
+            )}
           </div>
-        </div>
-
-        <div className="grid grid-cols-[1fr_100px] gap-3">
-          <label className="space-y-1 block">
-            <span className="text-xs text-muted">父目标(可选)</span>
-            <select
-              className="input"
-              value={form.parent_id ?? ''}
-              onChange={(e) => setForm({ ...form, parent_id: e.target.value ? Number(e.target.value) : null })}
+          {form.target_value == null ? (
+            <button
+              type="button"
+              className="w-full p-2 rounded-lg border border-dashed border-border text-left text-[11px] text-muted hover:bg-surface-2"
+              onClick={() => setForm({ ...form, target_value: 100, current_value: 0 })}
             >
-              <option value="">无(顶级目标)</option>
-              {parentCandidates.map((g) => (
-                <option key={g.id} value={g.id}>{g.title}</option>
-              ))}
-            </select>
-          </label>
-          {form.parent_id && (
-            <label className="space-y-1 block">
-              <span className="text-xs text-muted">权重 %</span>
-              <input
-                type="number"
-                min={0}
-                max={100}
-                className="input"
-                value={form.parent_weight ?? 0}
-                onChange={(e) => setForm({ ...form, parent_weight: Math.min(100, Math.max(0, Number(e.target.value) || 0)) })}
-              />
-              <span className="text-[10px] text-muted">0 = 等权</span>
-            </label>
+              点击设置数量(如:刷 1000 道题、读 12 本书)。留空则无进度显示。
+            </button>
+          ) : (
+            <div className="grid grid-cols-2 gap-3">
+              <label className="space-y-1 block">
+                <span className="text-xs text-muted">目标数量</span>
+                <input
+                  type="number"
+                  min={1}
+                  className="input"
+                  value={form.target_value}
+                  onChange={(e) => setForm({ ...form, target_value: Math.max(1, Number(e.target.value) || 0) })}
+                />
+              </label>
+              <label className="space-y-1 block">
+                <span className="text-xs text-muted">当前数量</span>
+                <input
+                  type="number"
+                  min={0}
+                  className="input"
+                  value={form.current_value}
+                  onChange={(e) => setForm({ ...form, current_value: Math.max(0, Number(e.target.value) || 0) })}
+                />
+              </label>
+            </div>
           )}
         </div>
+
+        <label className="space-y-1 block">
+          <span className="text-xs text-muted">父目标(可选)</span>
+          <select
+            className="input"
+            value={form.parent_id ?? ''}
+            onChange={(e) => {
+              const pid = e.target.value ? Number(e.target.value) : null
+              setForm({ ...form, parent_id: pid, level: levelFromParent(pid) })
+            }}
+          >
+            <option value="">无(大目标)</option>
+            {parentCandidates.map((g) => (
+              <option key={g.id} value={g.id}>{g.title}</option>
+            ))}
+          </select>
+          <span className="text-[10px] text-muted">
+            {form.parent_id == null ? '当前为大目标(顶层)' : '当前为小目标,挂在所选大目标下'}
+          </span>
+        </label>
 
         <textarea
           className="input min-h-[64px] resize-none"
