@@ -1,6 +1,6 @@
 // 主进程与渲染进程共享的领域类型
 
-export type GoalLevel = 'short' | 'long'
+export type GoalLevel = 'big' | 'small'
 export type GoalStatus = 'active' | 'completed' | 'archived'
 
 export interface Goal {
@@ -10,6 +10,8 @@ export interface Goal {
   level: GoalLevel
   parent_id: number | null
   parent_weight: number
+  target_value: number | null
+  current_value: number
   start_date: string
   end_date: string
   status: GoalStatus
@@ -53,7 +55,7 @@ export interface Task {
   completed_at: string | null
   estimated_pomodoros: number
   actual_pomodoros: number
-  goal_weight: number
+  parent_increment: number
   repeat_type: RepeatType
   sort_order: number
   created_at: string
@@ -84,9 +86,14 @@ export interface DailyReview {
   updated_at: string
 }
 
+export interface DailyFocusState {
+  task_id: number | null
+  is_manual: boolean
+}
+
 // 创建/更新载荷
-export type GoalInput = Pick<Goal, 'title' | 'description' | 'level' | 'start_date' | 'end_date' | 'color' | 'parent_id' | 'parent_weight'>
-export type TaskInput = Partial<Pick<Task, 'title' | 'notes' | 'goal_id' | 'milestone_id' | 'due_date' | 'scheduled_date' | 'priority' | 'estimated_pomodoros' | 'goal_weight' | 'repeat_type'>> & {
+export type GoalInput = Pick<Goal, 'title' | 'description' | 'level' | 'start_date' | 'end_date' | 'color' | 'parent_id' | 'parent_weight' | 'target_value' | 'current_value'>
+export type TaskInput = Partial<Pick<Task, 'title' | 'notes' | 'goal_id' | 'milestone_id' | 'due_date' | 'scheduled_date' | 'priority' | 'estimated_pomodoros' | 'parent_increment' | 'repeat_type'>> & {
   title: string
 }
 export type PomodoroInput = Pick<PomodoroSession, 'task_id' | 'goal_id' | 'duration_minutes' | 'type'> & {
@@ -115,6 +122,8 @@ export interface Api {
     remove(id: number): Promise<void>
     reorder(ids: number[]): Promise<void>
     toggleCompletion(taskId: number, dateKey: string): Promise<{ completed: boolean }>
+    ensureDailyFocus(date: string): Promise<DailyFocusState>
+    setDailyFocus(input: { date: string; task_id: number | null }): Promise<void>
   }
   pomodoro: {
     list(filter?: { from?: string; to?: string }): Promise<PomodoroSession[]>
