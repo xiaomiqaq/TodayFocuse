@@ -4,10 +4,8 @@ import type { Goal, GoalInput, Milestone } from '@/lib/types'
 interface GoalStore {
   goals: Goal[]
   loading: boolean
-  selectedId: number | null
   milestones: Record<number, Milestone[]>
   load: () => Promise<void>
-  select: (id: number | null) => void
   add: (input: GoalInput) => Promise<Goal>
   update: (id: number, patch: Partial<GoalInput> & { status?: Goal['status'] }) => Promise<void>
   remove: (id: number) => Promise<void>
@@ -21,7 +19,6 @@ interface GoalStore {
 export const useGoalStore = create<GoalStore>((set, get) => ({
   goals: [],
   loading: false,
-  selectedId: null,
   milestones: {},
 
   load: async () => {
@@ -29,8 +26,6 @@ export const useGoalStore = create<GoalStore>((set, get) => ({
     const goals = await window.api.goals.list()
     set({ goals, loading: false })
   },
-
-  select: (id) => set({ selectedId: id }),
 
   add: async (input) => {
     const goal = await window.api.goals.create(input)
@@ -46,8 +41,7 @@ export const useGoalStore = create<GoalStore>((set, get) => ({
   remove: async (id) => {
     await window.api.goals.remove(id)
     set((s) => ({
-      goals: s.goals.filter((g) => g.id !== id),
-      selectedId: s.selectedId === id ? null : s.selectedId
+      goals: s.goals.filter((g) => g.id !== id)
     }))
   },
 
