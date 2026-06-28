@@ -1,5 +1,5 @@
-import type { GoalDTO, GoalInputDTO } from './types'
-import type { Goal, GoalInput } from '@/lib/types'
+import type { GoalDTO, GoalInputDTO, IdeaDTO, IdeaInputDTO, MilestoneDTO, MilestoneInputDTO, ReviewDTO, ReviewInputDTO } from './types'
+import type { Goal, GoalInput, Idea, IdeaInput, Milestone, DailyReview } from '@/lib/types'
 
 // Phase 1 临时桥接:服务端 DTO (camelCase) ↔ 渲染端 legacy 类型 (snake_case)
 // Phase 2 全部领域切完后,renderer 改用 camelCase,删除此文件。
@@ -51,4 +51,61 @@ export function stripUndefined<T>(obj: T): Partial<T> {
     if (v !== undefined) result[k] = v
   }
   return result as Partial<T>
+}
+
+export function dtoToLegacyIdea(d: IdeaDTO): Idea {
+  return {
+    id: d.id,
+    content: d.content,
+    color: d.color,
+    created_at: d.createdAt,
+    updated_at: d.updatedAt
+  }
+}
+
+export function legacyInputToIdeaDTO(input: IdeaInput): IdeaInputDTO {
+  return { content: input.content, color: input.color }
+}
+
+export function dtoToLegacyMilestone(m: MilestoneDTO): Milestone {
+  return {
+    id: m.id,
+    goal_id: m.goalId,
+    title: m.title,
+    due_date: m.dueDate,
+    completed: m.completed,
+    sort_order: m.sortOrder,
+    created_at: m.createdAt
+  }
+}
+
+export function legacyInputToMilestoneDTO(
+  input: Partial<Milestone> & { goal_id?: number; title?: string }
+): MilestoneInputDTO {
+  const out: MilestoneInputDTO = {
+    goalId: input.goal_id ?? 0,
+    title: input.title ?? ''
+  }
+  if (input.due_date !== undefined) out.dueDate = input.due_date
+  if (input.completed !== undefined) out.completed = input.completed
+  if (input.sort_order !== undefined) out.sortOrder = input.sort_order
+  return out
+}
+
+export function dtoToLegacyReview(r: ReviewDTO): DailyReview {
+  return {
+    date: r.date,
+    mood: r.mood,
+    content: r.content,
+    updated_at: r.updatedAt
+  }
+}
+
+export function legacyInputToReviewDTO(
+  input: Partial<DailyReview> & { date: string }
+): ReviewInputDTO {
+  const out: ReviewInputDTO = { date: input.date }
+  if (input.mood !== undefined) out.mood = input.mood
+  if (input.content !== undefined) out.content = input.content
+  return out
 }
