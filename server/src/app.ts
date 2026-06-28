@@ -2,6 +2,7 @@ import Fastify, { FastifyInstance } from 'fastify'
 import { authPlugin } from './plugins/auth'
 import { errorPlugin } from './plugins/error'
 import { corsPlugin } from './plugins/cors'
+import { goalsRoutes } from './modules/goals/routes'
 
 export async function buildApp(): Promise<FastifyInstance> {
   const app = Fastify({
@@ -18,6 +19,8 @@ export async function buildApp(): Promise<FastifyInstance> {
     status: 'ok',
     timestamp: new Date().toISOString()
   }))
+
+  await app.register(goalsRoutes, { prefix: '/api/v1' })
 
   return app
 }
