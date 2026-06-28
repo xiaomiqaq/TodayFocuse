@@ -26,6 +26,7 @@ model Goal {
   parent   Goal?  @relation("GoalToParent", fields: [parentId], references: [id], onDelete: SetNull)
   children Goal[] @relation("GoalToParent")
   milestones Milestone[]
+  tasks       Task[]
 
   @@index([level])
   @@index([status])
@@ -54,6 +55,7 @@ model Milestone {
   createdAt String @map("created_at")
 
   goal Goal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  tasks Task[]
 
   @@index([goalId])
   @@map("milestones")
@@ -66,4 +68,62 @@ model DailyReview {
   updatedAt String   @map("updated_at")
 
   @@map("daily_reviews")
+}
+
+model Task {
+  id                 Int       @id @default(autoincrement())
+  title              String
+  notes              String?
+  goalId             Int?      @map("goal_id")
+  milestoneId        Int?      @map("milestone_id")
+  dueDate            String?   @map("due_date")
+  scheduledDate      String?   @map("scheduled_date")
+  priority           Int       @default(1)
+  status             String    @default("pending")
+  completedAt        String?   @map("completed_at")
+  estimatedPomodoros Int       @default(0) @map("estimated_pomodoros")
+  actualPomodoros    Int       @default(0) @map("actual_pomodoros")
+  parentIncrement    Int       @default(0) @map("parent_increment")
+  repeatType         String    @default("none") @map("repeat_type")
+  sortOrder          Int       @default(0) @map("sort_order")
+  createdAt          String    @map("created_at")
+  updatedAt          String    @map("updated_at")
+
+  goal        Goal?            @relation(fields: [goalId], references: [id], onDelete: SetNull)
+  milestone   Milestone?       @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
+  completions TaskCompletion[]
+  dailyFocus  DailyFocus[]
+
+  @@index([scheduledDate])
+  @@index([goalId])
+  @@index([status])
+  @@index([dueDate])
+  @@index([repeatType])
+  @@map("tasks")
+}
+
+model TaskCompletion {
+  id            Int    @id @default(autoincrement())
+  taskId        Int    @map("task_id")
+  completedDate String @map("completed_date")
+  createdAt     String @map("created_at")
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@unique([taskId, completedDate])
+  @@index([taskId])
+  @@index([completedDate])
+  @@map("task_completions")
+}
+
+model DailyFocus {
+  date     String @id
+  taskId   Int    @map("task_id")
+  isManual Int    @default(0) @map("is_manual")
+  setAt    String @map("set_at")
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([taskId])
+  @@map("daily_focus")
 }
