@@ -25,9 +25,45 @@ model Goal {
 
   parent   Goal?  @relation("GoalToParent", fields: [parentId], references: [id], onDelete: SetNull)
   children Goal[] @relation("GoalToParent")
+  milestones Milestone[]
 
   @@index([level])
   @@index([status])
   @@index([parentId])
   @@map("goals")
+}
+
+model Idea {
+  id        Int    @id @default(autoincrement())
+  content   String
+  color     String @default("#6366f1")
+  createdAt String @map("created_at")
+  updatedAt String @map("updated_at")
+
+  @@index([createdAt])
+  @@map("ideas")
+}
+
+model Milestone {
+  id        Int    @id @default(autoincrement())
+  goalId    Int    @map("goal_id")
+  title     String
+  dueDate   String? @map("due_date")
+  completed Int    @default(0)
+  sortOrder Int    @default(0) @map("sort_order")
+  createdAt String @map("created_at")
+
+  goal Goal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+
+  @@index([goalId])
+  @@map("milestones")
+}
+
+model DailyReview {
+  date      String   @id
+  mood      Int?
+  content   String?
+  updatedAt String   @map("updated_at")
+
+  @@map("daily_reviews")
 }
