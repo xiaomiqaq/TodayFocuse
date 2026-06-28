@@ -46,11 +46,11 @@ function tableSql(db: Database.Database, table: string): string {
 
 function runMigrations(db: Database.Database): void {
   migrateGoalsLevelV3(db)
-  migrateGoalsLevelV4(db)
   migrateTasksGoalWeight(db)
   migrateTasksRepeat(db)
   migrateGoalsParent(db)
   migrateGoalsQuantity(db)
+  migrateGoalsLevelV4(db)
   migrateTasksParentIncrement(db)
   migrateDailyFocus(db)
 }
@@ -61,14 +61,15 @@ function migrateGoalsLevelV3(db: Database.Database): void {
   if (cols.length === 0) return // 表不存在,schema.sql 创建
 
   const sql = tableSql(db, 'goals')
-  const hasShortCheck = sql.includes("'short'") && sql.includes("'long'")
-  if (hasShortCheck && !cols.some((c) => c.name === 'type')) return // 已是最新
+  // 表已是 v3(short/long) 或 v4(big/small) 状态,跳过 — 否则会重建表丢失 parent_id 等列
+  if (sql.includes("'short'") || sql.includes("'big'")) return
 
   const levelExpr = cols.some((c) => c.name === 'type')
     ? `CASE type WHEN 'week' THEN 'short' WHEN 'month' THEN 'short' WHEN 'year' THEN 'long' ELSE 'long' END`
     : `CASE level WHEN 'year' THEN 'long' WHEN 'mid' THEN 'long' WHEN 'far' THEN 'long' WHEN 'short' THEN 'short' ELSE 'long' END`
 
   db.exec(`
+    DROP TABLE IF EXISTS goals_new;
     CREATE TABLE goals_new (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       title TEXT NOT NULL,
@@ -102,6 +103,7 @@ function migrateGoalsLevelV4(db: Database.Database): void {
   const levelExpr = `CASE level WHEN 'short' THEN 'small' WHEN 'long' THEN 'big' ELSE 'big' END`
 
   db.exec(`
+    DROP TABLE IF EXISTS goals_new;
     CREATE TABLE goals_new (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       title TEXT NOT NULL,

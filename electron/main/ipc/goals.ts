@@ -47,11 +47,17 @@ function assertGoalConstraints(
     if (parent.level !== 'big') throw new Error('子目标只能挂在大目标下')
   }
 
-  if (currentId != null && level === 'small') {
+  if (currentId == null) return
+  const current = db.prepare('SELECT level FROM goals WHERE id = ?').get(currentId) as { level: string } | undefined
+  if (!current) return
+  // 只在 level 真的发生变化时才做切换约束校验,否则会阻塞所有无关字段编辑
+  if (level == null || level === current.level) return
+
+  if (level === 'small') {
     const childCount = db.prepare('SELECT COUNT(*) AS n FROM goals WHERE parent_id = ?').get(currentId) as { n: number }
     if (childCount.n > 0) throw new Error('该目标已有子目标,不能改为小目标')
   }
-  if (currentId != null && level === 'big') {
+  if (level === 'big') {
     const taskCount = db.prepare('SELECT COUNT(*) AS n FROM tasks WHERE goal_id = ? AND status != "cancelled"').get(currentId) as { n: number }
     if (taskCount.n > 0) throw new Error('该目标已关联任务,不能改为大目标')
   }
