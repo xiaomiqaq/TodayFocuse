@@ -1,7 +1,8 @@
 import { FastifyPluginAsync, FastifyError } from 'fastify'
+import fp from 'fastify-plugin'
 import { ZodError } from 'zod'
 
-export const errorPlugin: FastifyPluginAsync = async (app) => {
+const plugin: FastifyPluginAsync = async (app) => {
   app.setErrorHandler((err: FastifyError | ZodError | Error, request, reply) => {
     if (err instanceof ZodError) {
       reply.code(400).send({
@@ -19,3 +20,5 @@ export const errorPlugin: FastifyPluginAsync = async (app) => {
     })
   })
 }
+
+export const errorPlugin = fp(plugin, { name: 'error' })

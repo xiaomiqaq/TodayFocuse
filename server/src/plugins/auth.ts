@@ -1,7 +1,8 @@
 import { FastifyPluginAsync } from 'fastify'
+import fp from 'fastify-plugin'
 import { env } from '../lib/env'
 
-export const authPlugin: FastifyPluginAsync = async (app) => {
+const plugin: FastifyPluginAsync = async (app) => {
   app.addHook('onRequest', async (request, reply) => {
     if (request.url.startsWith('/api/v1/health')) return
     if (!request.url.startsWith('/api/')) return
@@ -18,3 +19,5 @@ export const authPlugin: FastifyPluginAsync = async (app) => {
     }
   })
 }
+
+export const authPlugin = fp(plugin, { name: 'auth' })
