@@ -11,3 +11,7 @@ dist
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Local dev env (Phase 1+)
+.env
+postgres_data
