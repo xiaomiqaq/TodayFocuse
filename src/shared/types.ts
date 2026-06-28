@@ -91,7 +91,16 @@ export interface DailyFocusState {
   is_manual: boolean
 }
 
+export interface Idea {
+  id: number
+  content: string
+  color: string
+  created_at: string
+  updated_at: string
+}
+
 // 创建/更新载荷
+export type IdeaInput = Pick<Idea, 'content' | 'color'>
 export type GoalInput = Pick<Goal, 'title' | 'description' | 'level' | 'start_date' | 'end_date' | 'color' | 'parent_id' | 'parent_weight' | 'target_value' | 'current_value'>
 export type TaskInput = Partial<Pick<Task, 'title' | 'notes' | 'goal_id' | 'milestone_id' | 'due_date' | 'scheduled_date' | 'priority' | 'estimated_pomodoros' | 'parent_increment' | 'repeat_type'>> & {
   title: string
@@ -146,6 +155,12 @@ export interface Api {
     notify(title: string, body: string): Promise<void>
     pomodoroComplete(payload: { taskId: number | null; type: PomodoroType }): Promise<void>
     onPomodoroComplete(cb: (payload: { taskId: number | null; type: PomodoroType }) => void): () => void
+  }
+  ideas: {
+    list(): Promise<Idea[]>
+    create(input: IdeaInput): Promise<Idea>
+    update(id: number, patch: Partial<IdeaInput>): Promise<Idea>
+    remove(id: number): Promise<void>
   }
 }
 

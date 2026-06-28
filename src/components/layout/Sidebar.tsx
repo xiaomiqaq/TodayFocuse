@@ -1,11 +1,12 @@
 import { NavLink, useLocation } from 'react-router-dom'
-import { CalendarDays, CheckCircle2, Flag, BarChart3, Sun, Moon } from 'lucide-react'
+import { CalendarDays, CheckCircle2, Flag, BarChart3, Sun, Moon, Lightbulb } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { cn, prettyDate } from '@/lib/utils'
 
 const NAV = [
   { to: '/', label: '今日', icon: CheckCircle2, end: true },
   { to: '/goals', label: '目标', icon: Flag },
+  { to: '/ideas', label: '想法', icon: Lightbulb },
   { to: '/calendar', label: '日历', icon: CalendarDays },
   { to: '/stats', label: '统计', icon: BarChart3 }
 ]

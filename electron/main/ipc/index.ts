@@ -4,6 +4,7 @@ import { registerTasksIpc } from './tasks'
 import { registerPomodoroIpc } from './pomodoro'
 import { registerReviewsIpc } from './reviews'
 import { registerStatsIpc } from './stats'
+import { registerIdeasIpc } from './ideas'
 
 export function registerIpc(): void {
   registerGoalsIpc()
@@ -12,4 +13,5 @@ export function registerIpc(): void {
   registerPomodoroIpc()
   registerReviewsIpc()
   registerStatsIpc()
+  registerIdeasIpc()
 }

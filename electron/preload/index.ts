@@ -44,6 +44,12 @@ const api: Api = {
       ipcRenderer.on('pomodoro:complete', handler)
       return () => ipcRenderer.removeListener('pomodoro:complete', handler)
     }
+  },
+  ideas: {
+    list: () => ipcRenderer.invoke('ideas:list'),
+    create: (input) => ipcRenderer.invoke('ideas:create', input),
+    update: (id, patch) => ipcRenderer.invoke('ideas:update', id, patch),
+    remove: (id) => ipcRenderer.invoke('ideas:remove', id)
   }
 }
 

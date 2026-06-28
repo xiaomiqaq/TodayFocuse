@@ -100,4 +100,13 @@ CREATE TABLE IF NOT EXISTS daily_focus (
   set_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_daily_focus_task ON daily_focus(task_id);
+
+CREATE TABLE IF NOT EXISTS ideas (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  content TEXT NOT NULL,
+  color TEXT DEFAULT '#6366f1',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_ideas_created ON ideas(created_at);
 `
