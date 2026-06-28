@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client'
 import { prisma } from '../../lib/prisma'
 import type { Task, Goal } from '@prisma/client'
 import type { TaskInput, TaskFilter } from '../../../../shared/schemas/task'
@@ -46,48 +47,56 @@ function toDTO(
 
 export const tasksService = {
   async list(filter: TaskFilter): Promise<TaskDTO[]> {
-    const where: string[] = ["status != 'cancelled'"]
-    const params: Record<string, unknown> = {}
-
+    // Build WHERE fragments via Prisma.sql — Postgres only accepts positional $1/$2/...
+    // params via tagged template; Prisma.join composes them with AND.
+    const whereFragments: Prisma.Sql[] = [Prisma.sql`status != 'cancelled'`]
     if (filter.goalId) {
-      where.push('goal_id = $goalId')
-      params.goalId = filter.goalId
+      whereFragments.push(Prisma.sql`goal_id = ${filter.goalId}`)
     }
     if (filter.status) {
-      where.push('status = $status')
-      params.status = filter.status
+      whereFragments.push(Prisma.sql`status = ${filter.status}`)
     }
+    const whereClause = Prisma.join(whereFragments, ' AND ')
 
-    let repeatClause = ''
-    let completedTodaySelect = 'NULL::boolean AS completed_today'
+    // scheduledDate-specific fragments (repeat expansion + completed_today)
+    let repeatFragment: Prisma.Sql = Prisma.empty
+    let completedTodaySelect: Prisma.Sql = Prisma.sql`NULL::boolean AS completed_today`
+
     if (filter.scheduledDate) {
-      params.scheduledDate = filter.scheduledDate
       const date = filter.scheduledDate
       const dow = new Date(date + 'T00:00:00').getDay()
       const isWeekday = dow !== 0 && dow !== 6
-      // Postgres EXTRACT(DOW FROM ...) returns 0=Sunday..6=Saturday, matching SQLite %w
-      const refDow = `COALESCE(NULLIF(scheduled_date, ''), substr(created_at, 1, 10))`
-      const appliesToday = `
+      // Postgres EXTRACT(DOW FROM ...) returns 0=Sunday..6=Saturday, matching SQLite %w.
+      // Raw SQL expression for the reference date — hardcoded identifiers, safe to inline.
+      const refDowSql = `COALESCE(NULLIF(scheduled_date, ''), substr(created_at, 1, 10))`
+
+      // dow and isWeekday are number/boolean literals — safe as bound values.
+      // We use Prisma.sql`TRUE`/`FALSE` to inline the boolean literal as SQL syntax.
+      const appliesToday = Prisma.sql`(
         (repeat_type = 'daily')
-        OR (repeat_type = 'weekdays' AND ${isWeekday ? 'TRUE' : 'FALSE'})
-        OR (repeat_type = 'weekly' AND EXTRACT(DOW FROM ${refDow}::date)::int = ${dow})
-      `
-      repeatClause = `OR (repeat_type != 'none' AND (${appliesToday}))`
-      if (filter.status) repeatClause = ''
-      completedTodaySelect = `CASE WHEN repeat_type != 'none' THEN
-        EXISTS(SELECT 1 FROM task_completions tc WHERE tc.task_id = tasks.id AND tc.completed_date = $scheduledDate)
+        OR (repeat_type = 'weekdays' AND ${isWeekday ? Prisma.sql`TRUE` : Prisma.sql`FALSE`})
+        OR (repeat_type = 'weekly' AND EXTRACT(DOW FROM (${refDowSql})::date)::int = ${dow})
+      )`
+
+      // If a specific status filter is set, don't expand repeats (matches legacy behavior
+      // where repeatClause was wiped when filter.status was present).
+      repeatFragment = filter.status
+        ? Prisma.empty
+        : Prisma.sql` OR (repeat_type != 'none' AND (${appliesToday}))`
+
+      completedTodaySelect = Prisma.sql`CASE WHEN repeat_type != 'none' THEN
+        EXISTS(SELECT 1 FROM task_completions tc WHERE tc.task_id = tasks.id AND tc.completed_date = ${date})
       ELSE FALSE END AS completed_today`
     }
 
-    const sql = `
+    const rawRows = await prisma.$queryRaw<any[]>`
       SELECT tasks.*, ${completedTodaySelect},
         g.title AS goal_title, g.color AS goal_color
       FROM tasks
       LEFT JOIN goals g ON g.id = tasks.goal_id
-      WHERE (${where.join(' AND ')}) ${repeatClause}
+      WHERE (${whereClause}) ${repeatFragment}
       ORDER BY sort_order, created_at DESC
     `
-    const rawRows = await prisma.$queryRawUnsafe<any[]>(sql, ...Object.values(params))
     return rawRows.map((r) => ({
       id: r.id, title: r.title, notes: r.notes,
       goalId: r.goal_id, milestoneId: r.milestone_id,
@@ -158,14 +167,14 @@ export const tasksService = {
           milestoneId: patch.milestoneId !== undefined ? patch.milestoneId ?? null : current.milestoneId,
           dueDate: patch.dueDate !== undefined ? patch.dueDate ?? null : current.dueDate,
           scheduledDate: patch.scheduledDate !== undefined ? patch.scheduledDate ?? null : current.scheduledDate,
-          priority: patch.priority ?? current.priority,
+          priority: patch.priority !== undefined ? patch.priority : current.priority,
           status: patch.status ?? current.status,
           completedAt: nextCompletedAt,
-          estimatedPomodoros: patch.estimatedPomodoros ?? current.estimatedPomodoros,
+          estimatedPomodoros: patch.estimatedPomodoros !== undefined ? patch.estimatedPomodoros : current.estimatedPomodoros,
           actualPomodoros: current.actualPomodoros,
-          parentIncrement: patch.parentIncrement ?? current.parentIncrement,
+          parentIncrement: patch.parentIncrement !== undefined ? patch.parentIncrement : current.parentIncrement,
           repeatType: patch.repeatType ?? current.repeatType,
-          sortOrder: patch.sortOrder ?? current.sortOrder,
+          sortOrder: patch.sortOrder !== undefined ? patch.sortOrder : current.sortOrder,
           updatedAt: new Date().toISOString()
         },
         include: { goal: true }
