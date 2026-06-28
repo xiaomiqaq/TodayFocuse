@@ -49,12 +49,12 @@ export const tasksService = {
   async list(filter: TaskFilter): Promise<TaskDTO[]> {
     // Build WHERE fragments via Prisma.sql — Postgres only accepts positional $1/$2/...
     // params via tagged template; Prisma.join composes them with AND.
-    const whereFragments: Prisma.Sql[] = [Prisma.sql`status != 'cancelled'`]
+    const whereFragments: Prisma.Sql[] = [Prisma.sql`tasks.status != 'cancelled'`]
     if (filter.goalId) {
-      whereFragments.push(Prisma.sql`goal_id = ${filter.goalId}`)
+      whereFragments.push(Prisma.sql`tasks.goal_id = ${filter.goalId}`)
     }
     if (filter.status) {
-      whereFragments.push(Prisma.sql`status = ${filter.status}`)
+      whereFragments.push(Prisma.sql`tasks.status = ${filter.status}`)
     }
     const whereClause = Prisma.join(whereFragments, ' AND ')
 
@@ -95,7 +95,7 @@ export const tasksService = {
       FROM tasks
       LEFT JOIN goals g ON g.id = tasks.goal_id
       WHERE (${whereClause}) ${repeatFragment}
-      ORDER BY sort_order, created_at DESC
+      ORDER BY tasks.sort_order, tasks.created_at DESC
     `
     return rawRows.map((r) => ({
       id: r.id, title: r.title, notes: r.notes,
