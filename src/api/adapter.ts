@@ -1,5 +1,5 @@
-import type { GoalDTO, GoalInputDTO, IdeaDTO, IdeaInputDTO, MilestoneDTO, MilestoneInputDTO, ReviewDTO, ReviewInputDTO } from './types'
-import type { Goal, GoalInput, Idea, IdeaInput, Milestone, DailyReview } from '@/lib/types'
+import type { GoalDTO, GoalInputDTO, IdeaDTO, IdeaInputDTO, MilestoneDTO, MilestoneInputDTO, ReviewDTO, ReviewInputDTO, TaskDTO, TaskInputDTO } from './types'
+import type { Goal, GoalInput, Idea, IdeaInput, Milestone, DailyReview, Task, TaskInput } from '@/lib/types'
 
 // Phase 1 临时桥接:服务端 DTO (camelCase) ↔ 渲染端 legacy 类型 (snake_case)
 // Phase 2 全部领域切完后,renderer 改用 camelCase,删除此文件。
@@ -110,5 +110,44 @@ export function legacyInputToReviewDTO(
   const out: ReviewInputDTO = { date: input.date }
   if (input.mood !== undefined) out.mood = input.mood
   if (input.content !== undefined) out.content = input.content
+  return out
+}
+
+export function dtoToLegacyTask(t: TaskDTO): Task {
+  return {
+    id: t.id,
+    title: t.title,
+    notes: t.notes,
+    goal_id: t.goalId,
+    milestone_id: t.milestoneId,
+    due_date: t.dueDate,
+    scheduled_date: t.scheduledDate,
+    priority: t.priority as Task['priority'],
+    status: t.status as Task['status'],
+    completed_at: t.completedAt,
+    estimated_pomodoros: t.estimatedPomodoros,
+    actual_pomodoros: t.actualPomodoros,
+    parent_increment: t.parentIncrement,
+    repeat_type: t.repeatType as Task['repeat_type'],
+    sort_order: t.sortOrder,
+    created_at: t.createdAt,
+    updated_at: t.updatedAt,
+    goal_title: t.goalTitle,
+    goal_color: t.goalColor,
+    completed_today: t.completedToday ?? undefined
+  }
+}
+
+export function legacyInputToTaskDTO(input: TaskInput): TaskInputDTO {
+  const out: TaskInputDTO = { title: input.title }
+  if (input.notes !== undefined) out.notes = input.notes
+  if (input.goal_id !== undefined) out.goalId = input.goal_id
+  if (input.milestone_id !== undefined) out.milestoneId = input.milestone_id
+  if (input.due_date !== undefined) out.dueDate = input.due_date
+  if (input.scheduled_date !== undefined) out.scheduledDate = input.scheduled_date
+  if (input.priority !== undefined) out.priority = input.priority
+  if (input.estimated_pomodoros !== undefined) out.estimatedPomodoros = input.estimated_pomodoros
+  if (input.parent_increment !== undefined) out.parentIncrement = input.parent_increment
+  if (input.repeat_type !== undefined) out.repeatType = input.repeat_type
   return out
 }
