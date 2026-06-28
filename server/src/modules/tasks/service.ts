@@ -67,8 +67,10 @@ export const tasksService = {
       const dow = new Date(date + 'T00:00:00').getDay()
       const isWeekday = dow !== 0 && dow !== 6
       // Postgres EXTRACT(DOW FROM ...) returns 0=Sunday..6=Saturday, matching SQLite %w.
-      // Raw SQL expression for the reference date — hardcoded identifiers, safe to inline.
-      const refDowSql = `COALESCE(NULLIF(scheduled_date, ''), substr(created_at, 1, 10))`
+      // Must be a Prisma.sql fragment — a plain string would be bound as a literal value,
+      // silently breaking weekly-repeat matching. Qualify columns because the LEFT JOIN to
+      // goals brings goals.created_at into scope, making bare created_at ambiguous.
+      const refDowSql = Prisma.sql`COALESCE(NULLIF(tasks.scheduled_date, ''), substr(tasks.created_at, 1, 10))`
 
       // dow and isWeekday are number/boolean literals — safe as bound values.
       // We use Prisma.sql`TRUE`/`FALSE` to inline the boolean literal as SQL syntax.
