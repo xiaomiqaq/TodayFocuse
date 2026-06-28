@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from 'react-router-dom'
-import { CalendarDays, CheckCircle2, Flag, BarChart3, Sun, Moon, Lightbulb } from 'lucide-react'
+import { CalendarDays, CheckCircle2, Flag, BarChart3, Sun, Moon, Lightbulb, Settings } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { cn, prettyDate } from '@/lib/utils'
 
@@ -8,7 +8,8 @@ const NAV = [
   { to: '/goals', label: '目标', icon: Flag },
   { to: '/ideas', label: '想法', icon: Lightbulb },
   { to: '/calendar', label: '日历', icon: CalendarDays },
-  { to: '/stats', label: '统计', icon: BarChart3 }
+  { to: '/stats', label: '统计', icon: BarChart3 },
+  { to: '/settings', label: '设置', icon: Settings }
 ]
 
 export function Sidebar() {
