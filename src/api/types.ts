@@ -74,3 +74,47 @@ export interface ReviewInputDTO {
   mood?: number | null
   content?: string | null
 }
+
+export interface TaskDTO {
+  id: number
+  title: string
+  notes: string | null
+  goalId: number | null
+  milestoneId: number | null
+  dueDate: string | null
+  scheduledDate: string | null
+  priority: number
+  status: 'pending' | 'completed' | 'cancelled'
+  completedAt: string | null
+  estimatedPomodoros: number
+  actualPomodoros: number
+  parentIncrement: number
+  repeatType: 'none' | 'daily' | 'weekdays' | 'weekly'
+  sortOrder: number
+  createdAt: string
+  updatedAt: string
+  goalTitle: string | null
+  goalColor: string | null
+  completedToday: boolean | null
+}
+
+export interface TaskInputDTO {
+  title: string
+  notes?: string | null
+  goalId?: number | null
+  milestoneId?: number | null
+  dueDate?: string | null
+  scheduledDate?: string | null
+  priority?: 0 | 1 | 2
+  estimatedPomodoros?: number
+  parentIncrement?: number
+  repeatType?: 'none' | 'daily' | 'weekdays' | 'weekly'
+  status?: 'pending' | 'completed' | 'cancelled'
+  sortOrder?: number
+}
+
+export interface TaskFilterDTO {
+  scheduledDate?: string
+  goalId?: number
+  status?: 'pending' | 'completed' | 'cancelled'
+}
