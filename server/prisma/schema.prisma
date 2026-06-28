@@ -1,0 +1,33 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Goal {
+  id           Int       @id @default(autoincrement())
+  title        String
+  description  String?
+  level        String    @default("big")
+  parentId     Int?
+  parentWeight Int       @default(0) @map("parent_weight")
+  targetValue  Int?      @map("target_value")
+  currentValue Int       @default(0) @map("current_value")
+  startDate    String    @map("start_date")
+  endDate      String    @map("end_date")
+  status       String    @default("active")
+  color        String    @default("#6366f1")
+  createdAt    String    @map("created_at")
+  updatedAt    String    @map("updated_at")
+
+  parent   Goal?  @relation("GoalToParent", fields: [parentId], references: [id], onDelete: SetNull)
+  children Goal[] @relation("GoalToParent")
+
+  @@index([level])
+  @@index([status])
+  @@index([parentId])
+  @@map("goals")
+}
