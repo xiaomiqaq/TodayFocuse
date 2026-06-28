@@ -5,6 +5,7 @@ import { corsPlugin } from './plugins/cors'
 import { goalsRoutes } from './modules/goals/routes'
 import { ideasRoutes } from './modules/ideas/routes'
 import { milestonesRoutes } from './modules/milestones/routes'
+import { reviewsRoutes } from './modules/reviews/routes'
 
 export async function buildApp(): Promise<FastifyInstance> {
   const app = Fastify({
@@ -25,6 +26,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   await app.register(goalsRoutes, { prefix: '/api/v1' })
   await app.register(ideasRoutes, { prefix: '/api/v1' })
   await app.register(milestonesRoutes, { prefix: '/api/v1' })
+  await app.register(reviewsRoutes, { prefix: '/api/v1' })
 
   return app
 }
