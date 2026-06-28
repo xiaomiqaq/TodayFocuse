@@ -63,8 +63,11 @@ export function dtoToLegacyIdea(d: IdeaDTO): Idea {
   }
 }
 
-export function legacyInputToIdeaDTO(input: IdeaInput): IdeaInputDTO {
-  return { content: input.content, color: input.color }
+export function legacyInputToIdeaDTO(input: Partial<IdeaInput>): Partial<IdeaInputDTO> {
+  const out: Partial<IdeaInputDTO> = {}
+  if (input.content !== undefined) out.content = input.content
+  if (input.color !== undefined) out.color = input.color
+  return out
 }
 
 export function dtoToLegacyMilestone(m: MilestoneDTO): Milestone {

@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { Idea, IdeaInput } from '@/lib/types'
 import { api } from '@/api'
-import { dtoToLegacyIdea, legacyInputToIdeaDTO, stripUndefined } from '@/api/adapter'
+import { dtoToLegacyIdea, legacyInputToIdeaDTO } from '@/api/adapter'
 
 interface IdeaStore {
   ideas: Idea[]
@@ -31,14 +31,14 @@ export const useIdeaStore = create<IdeaStore>((set, get) => ({
   },
 
   add: async (input) => {
-    const dto = await api.ideas.create(legacyInputToIdeaDTO(input))
+    const dto = await api.ideas.create({ content: input.content, color: input.color })
     const idea = dtoToLegacyIdea(dto)
     set((s) => ({ ideas: [idea, ...s.ideas] }))
     return idea
   },
 
   update: async (id, patch) => {
-    const dtoPatch = stripUndefined(legacyInputToIdeaDTO({ content: '', ...patch } as IdeaInput))
+    const dtoPatch = legacyInputToIdeaDTO(patch)
     const dto = await api.ideas.update(id, dtoPatch)
     set((s) => ({ ideas: s.ideas.map((i) => (i.id === id ? dtoToLegacyIdea(dto) : i)) }))
   },
