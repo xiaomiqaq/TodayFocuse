@@ -1,5 +1,5 @@
-import type { GoalDTO, GoalInputDTO, IdeaDTO, IdeaInputDTO, MilestoneDTO, MilestoneInputDTO, ReviewDTO, ReviewInputDTO, TaskDTO, TaskInputDTO } from './types'
-import type { Goal, GoalInput, Idea, IdeaInput, Milestone, DailyReview, Task, TaskInput } from '@/lib/types'
+import type { GoalDTO, GoalInputDTO, IdeaDTO, IdeaInputDTO, MilestoneDTO, MilestoneInputDTO, ReviewDTO, ReviewInputDTO, TaskDTO, TaskInputDTO, PomodoroSessionDTO, PomodoroInputDTO } from './types'
+import type { Goal, GoalInput, Idea, IdeaInput, Milestone, DailyReview, Task, TaskInput, PomodoroSession, PomodoroInput } from '@/lib/types'
 
 // Phase 1 临时桥接:服务端 DTO (camelCase) ↔ 渲染端 legacy 类型 (snake_case)
 // Phase 2 全部领域切完后,renderer 改用 camelCase,删除此文件。
@@ -150,5 +150,30 @@ export function legacyInputToTaskDTO(input: Partial<TaskInput>): Partial<TaskInp
   if (input.estimated_pomodoros !== undefined) out.estimatedPomodoros = input.estimated_pomodoros
   if (input.parent_increment !== undefined) out.parentIncrement = input.parent_increment
   if (input.repeat_type !== undefined) out.repeatType = input.repeat_type
+  return out
+}
+
+export function dtoToLegacyPomodoro(p: PomodoroSessionDTO): PomodoroSession {
+  return {
+    id: p.id,
+    task_id: p.taskId,
+    goal_id: p.goalId,
+    started_at: p.startedAt,
+    completed_at: p.completedAt,
+    duration_minutes: p.durationMinutes,
+    type: p.type,
+    cancelled: p.cancelled
+  }
+}
+
+export function legacyInputToPomodoroDTO(input: PomodoroInput): PomodoroInputDTO {
+  const out: PomodoroInputDTO = {
+    durationMinutes: input.duration_minutes,
+    type: input.type,
+    completedAt: input.completed_at
+  }
+  if (input.task_id !== undefined) out.taskId = input.task_id
+  if (input.goal_id !== undefined) out.goalId = input.goal_id
+  if (input.cancelled !== undefined) out.cancelled = input.cancelled
   return out
 }
