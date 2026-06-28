@@ -1,0 +1,5 @@
+node_modules
+dist
+.env
+prisma/*.db
+prisma/migrations/**/migration.sql.backup
