@@ -5,6 +5,7 @@ import {
 } from 'recharts'
 import { Flame, CheckCircle2, Target, Clock, TrendingUp } from 'lucide-react'
 import { useGoalStore } from '@/stores/goalStore'
+import { api } from '@/api'
 import { ProgressRing } from '@/components/ui/ProgressRing'
 import { Empty } from '@/components/ui/Empty'
 import { subDays, format, parseISO } from 'date-fns'
@@ -32,7 +33,7 @@ export function StatsPage() {
   useEffect(() => {
     const from = subDays(new Date(), range - 1).toISOString()
     const to = new Date().toISOString()
-    window.api.stats.range(from, to).then(setStats)
+    api.stats.range(from, to).then(setStats)
   }, [range])
 
   const chartData = useMemo(() => {
