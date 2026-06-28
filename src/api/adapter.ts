@@ -138,8 +138,9 @@ export function dtoToLegacyTask(t: TaskDTO): Task {
   }
 }
 
-export function legacyInputToTaskDTO(input: TaskInput): TaskInputDTO {
-  const out: TaskInputDTO = { title: input.title }
+export function legacyInputToTaskDTO(input: Partial<TaskInput>): Partial<TaskInputDTO> {
+  const out: Partial<TaskInputDTO> = {}
+  if (input.title !== undefined) out.title = input.title
   if (input.notes !== undefined) out.notes = input.notes
   if (input.goal_id !== undefined) out.goalId = input.goal_id
   if (input.milestone_id !== undefined) out.milestoneId = input.milestone_id

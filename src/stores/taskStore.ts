@@ -1,5 +1,8 @@
 import { create } from 'zustand'
 import type { Task, TaskInput } from '@/lib/types'
+import { api } from '@/api'
+import type { TaskInputDTO } from '@/api/types'
+import { dtoToLegacyTask, legacyInputToTaskDTO, stripUndefined } from '@/api/adapter'
 
 interface TaskStore {
   today: Task[]
@@ -30,23 +33,25 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
   loadToday: async () => {
     const today = todayStr()
     set({ loading: true })
-    const items = await window.api.tasks.list({ scheduled_date: today })
+    const dtos = await api.tasks.list({ scheduledDate: today })
+    const items = dtos.map(dtoToLegacyTask)
     set({ today: items, loading: false })
     try {
-      const focus = await window.api.tasks.ensureDailyFocus(today)
-      set({ focusTaskId: focus.task_id, focusIsManual: focus.is_manual })
+      const focus = await api.tasks.ensureDailyFocus(today)
+      set({ focusTaskId: focus.taskId, focusIsManual: focus.isManual })
     } catch {
       set({ focusTaskId: null, focusIsManual: false })
     }
   },
 
   loadByGoal: async (goalId) => {
-    const items = await window.api.tasks.list({ goal_id: goalId })
-    set((s) => ({ byGoal: { ...s.byGoal, [goalId]: items } }))
+    const dtos = await api.tasks.list({ goalId })
+    set((s) => ({ byGoal: { ...s.byGoal, [goalId]: dtos.map(dtoToLegacyTask) } }))
   },
 
   addTask: async (input) => {
-    const task = await window.api.tasks.create(input)
+    const dto = await api.tasks.create(legacyInputToTaskDTO(input) as TaskInputDTO)
+    const task = dtoToLegacyTask(dto)
     const today = todayStr()
     if (task.scheduled_date === today) {
       set((s) => ({ today: [task, ...s.today] }))
@@ -64,7 +69,10 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
   },
 
   updateTask: async (id, patch) => {
-    const updated = await window.api.tasks.update(id, patch)
+    const dtoPatch = stripUndefined(legacyInputToTaskDTO(patch))
+    if (patch.status !== undefined) (dtoPatch as { status?: string }).status = patch.status
+    const dto = await api.tasks.update(id, dtoPatch)
+    const updated = dtoToLegacyTask(dto)
     set((s) => ({ today: s.today.map((t) => (t.id === id ? updated : t)) }))
     if (updated.goal_id && get().byGoal[updated.goal_id]) {
       await get().loadByGoal(updated.goal_id)
@@ -73,7 +81,7 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
   },
 
   removeTask: async (id) => {
-    await window.api.tasks.remove(id)
+    await api.tasks.remove(id)
     set((s) => {
       const byGoal: Record<number, Task[]> = {}
       for (const [gid, list] of Object.entries(s.byGoal)) {
@@ -92,7 +100,7 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
   toggleComplete: async (task) => {
     if (task.repeat_type !== 'none') {
       const today = todayStr()
-      const { completed } = await window.api.tasks.toggleCompletion(task.id, today)
+      const { completed } = await api.tasks.toggleCompletion(task.id, today)
       set((s) => ({
         today: s.today.map((t) => (t.id === task.id ? { ...t, completed_today: completed } : t))
       }))
@@ -104,20 +112,20 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
   },
 
   reorder: async (ids) => {
-    await window.api.tasks.reorder(ids)
+    await api.tasks.reorder(ids)
   },
 
   setFocusTask: async (taskId) => {
     const today = todayStr()
-    await window.api.tasks.setDailyFocus({ date: today, task_id: taskId })
+    await api.tasks.setDailyFocus({ date: today, taskId })
     set({ focusTaskId: taskId, focusIsManual: true })
   },
 
   refreshFocus: async () => {
     const today = todayStr()
     try {
-      const focus = await window.api.tasks.ensureDailyFocus(today)
-      set({ focusTaskId: focus.task_id, focusIsManual: focus.is_manual })
+      const focus = await api.tasks.ensureDailyFocus(today)
+      set({ focusTaskId: focus.taskId, focusIsManual: focus.isManual })
     } catch {
       /* ignore */
     }
