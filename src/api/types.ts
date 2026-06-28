@@ -118,3 +118,36 @@ export interface TaskFilterDTO {
   goalId?: number
   status?: 'pending' | 'completed' | 'cancelled'
 }
+
+export interface PomodoroSessionDTO {
+  id: number
+  taskId: number | null
+  goalId: number | null
+  startedAt: string
+  completedAt: string | null
+  durationMinutes: number
+  type: 'focus' | 'short_break' | 'long_break'
+  cancelled: boolean
+}
+
+export interface PomodoroInputDTO {
+  taskId?: number | null
+  goalId?: number | null
+  durationMinutes: number
+  type: 'focus' | 'short_break' | 'long_break'
+  completedAt: string
+  cancelled?: boolean
+}
+
+export interface PomodoroFilterDTO {
+  from?: string
+  to?: string
+}
+
+export interface StatsRowDTO {
+  focusMinutes: number
+  pomodoroCount: number
+  taskCompleted: number
+  taskCreated: number
+  byDay: Array<{ date: string; focus: number; completed: number; created: number }>
+}
