@@ -27,6 +27,7 @@ model Goal {
   children Goal[] @relation("GoalToParent")
   milestones Milestone[]
   tasks       Task[]
+  pomodoroSessions PomodoroSession[]
 
   @@index([level])
   @@index([status])
@@ -93,6 +94,7 @@ model Task {
   milestone   Milestone?       @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
   completions TaskCompletion[]
   dailyFocus  DailyFocus[]
+  pomodoroSessions PomodoroSession[]
 
   @@index([scheduledDate])
   @@index([goalId])
@@ -126,4 +128,22 @@ model DailyFocus {
 
   @@index([taskId])
   @@map("daily_focus")
+}
+
+model PomodoroSession {
+  id              Int      @id @default(autoincrement())
+  taskId          Int?     @map("task_id")
+  goalId          Int?     @map("goal_id")
+  startedAt       String   @map("started_at")
+  completedAt     String?  @map("completed_at")
+  durationMinutes Int      @map("duration_minutes")
+  type            String
+  cancelled       Int      @default(0)
+
+  task Task? @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  goal Goal? @relation(fields: [goalId], references: [id], onDelete: SetNull)
+
+  @@index([startedAt])
+  @@index([taskId])
+  @@map("pomodoro_sessions")
 }
