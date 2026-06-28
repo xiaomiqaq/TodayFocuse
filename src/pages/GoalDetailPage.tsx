@@ -76,7 +76,7 @@ export function GoalDetailPage() {
           className="flex items-center gap-1.5 text-xs text-muted hover:text-fg transition-colors"
         >
           <ChevronLeft size={14} />
-          {parentGoal ? parentGoal.title : '全部大目标'}
+          {parentGoal ? parentGoal.title : '全部目标'}
         </button>
       </div>
 
@@ -88,7 +88,7 @@ export function GoalDetailPage() {
               <div className="flex items-center gap-2">
                 <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: selected.color }} />
                 <span className="text-[10px] uppercase tracking-wider text-muted font-bold">
-                  {isBig ? '大目标' : '小目标'}
+                  {isBig ? '目标' : '子目标'}
                 </span>
               </div>
               <div className="flex items-center gap-1">
@@ -120,7 +120,7 @@ export function GoalDetailPage() {
                 <span className="flex items-center gap-1"><ListChecks size={12} /> {selected.completedTaskCount ?? 0}/{selected.taskCount ?? 0} 任务</span>
               )}
               {isBig && (
-                <span className="flex items-center gap-1"><Target size={12} /> {childGoals.length} 小目标</span>
+                <span className="flex items-center gap-1"><Target size={12} /> {childGoals.length} 子目标</span>
               )}
             </div>
 
@@ -179,24 +179,24 @@ export function GoalDetailPage() {
             </div>
           </div>
 
-          {/* 大目标:子小目标卡片 */}
+          {/* 目标:子目标卡片 */}
           {isBig && (
             <div className="card p-5">
               <div className="flex items-center gap-2 mb-3">
                 <Target size={15} className="text-muted" />
-                <h3 className="text-sm font-semibold">小目标</h3>
+                <h3 className="text-sm font-semibold">子目标</h3>
                 <span className="text-xs text-muted">({childGoals.length})</span>
                 <div className="flex-1" />
                 <button
                   className="btn-outline !py-1 !px-2.5 text-xs"
                   onClick={() => { setEditingGoal(null); setDialogParentId(selected.id); setGoalDialogOpen(true) }}
                 >
-                  <Plus size={13} /> 新建小目标
+                  <Plus size={13} /> 新建子目标
                 </button>
               </div>
               <div className="space-y-1">
                 {childGoals.length === 0 && (
-                  <p className="text-xs text-muted py-2">还没拆解小目标。把大目标拆成小目标,从小目标开始行动。</p>
+                  <p className="text-xs text-muted py-2">还没拆解子目标。把目标拆成子目标,从子目标开始行动。</p>
                 )}
                 {childGoals.map((c) => (
                   <button
@@ -286,7 +286,7 @@ export function GoalDetailPage() {
               </div>
               <div className="space-y-1">
                 {selectedTasks.length === 0 && (
-                  <p className="text-xs text-muted py-2">点击右上角新建任务,完成后可自动给此小目标 +N</p>
+                  <p className="text-xs text-muted py-2">点击右上角新建任务,完成后可自动给此子目标 +N</p>
                 )}
                 {selectedTasks.map((t) => (
                   <div key={t.id} className="flex items-center gap-2">

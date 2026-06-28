@@ -166,13 +166,13 @@ export function GoalDialog({ open, onClose, goal, defaultParentId }: Props) {
               setForm({ ...form, parent_id: pid, level: levelFromParent(pid) })
             }}
           >
-            <option value="">无(大目标)</option>
+            <option value="">无(顶层目标)</option>
             {parentCandidates.map((g) => (
               <option key={g.id} value={g.id}>{g.title}</option>
             ))}
           </select>
           <span className="text-[10px] text-muted">
-            {form.parent_id == null ? '当前为大目标(顶层)' : '当前为小目标,挂在所选大目标下'}
+            {form.parent_id == null ? '当前为顶层目标' : '当前为子目标,挂在所选目标下'}
           </span>
         </label>
 

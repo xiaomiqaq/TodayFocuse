@@ -42,14 +42,14 @@ export const REPEAT_LABELS: Record<string, string> = {
 }
 
 export const GOAL_LEVEL_LABELS: Record<string, string> = {
-  big: '大目标',
-  small: '小目标'
+  big: '目标',
+  small: '子目标'
 }
 
 export const GOAL_LEVEL_ORDER: string[] = ['big', 'small']
 
 export const GOAL_LEVEL_HINTS: Record<string, string> = {
-  big: '宏观目标,需要继续拆解',
+  big: '顶层目标,需要继续拆解为子目标',
   small: '已拆到底,可直接关联任务'
 }
 
