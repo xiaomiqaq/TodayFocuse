@@ -1,5 +1,7 @@
 import { create } from 'zustand'
 import type { Goal, GoalInput, Milestone } from '@/lib/types'
+import { api } from '@/api'
+import { dtoToLegacyGoal, legacyInputToDTO, stripUndefined } from '@/api/adapter'
 
 interface GoalStore {
   goals: Goal[]
@@ -23,28 +25,30 @@ export const useGoalStore = create<GoalStore>((set, get) => ({
 
   load: async () => {
     set({ loading: true })
-    const goals = await window.api.goals.list()
-    set({ goals, loading: false })
+    const dtos = await api.goals.list()
+    set({ goals: dtos.map(dtoToLegacyGoal), loading: false })
   },
 
   add: async (input) => {
-    const goal = await window.api.goals.create(input)
+    const dto = await api.goals.create(legacyInputToDTO(input))
+    const goal = dtoToLegacyGoal(dto)
     set((s) => ({ goals: [goal, ...s.goals] }))
     return goal
   },
 
   update: async (id, patch) => {
-    const goal = await window.api.goals.update(id, patch)
-    set((s) => ({ goals: s.goals.map((g) => (g.id === id ? goal : g)) }))
+    const dtoPatch = stripUndefined(legacyInputToDTO({ ...({} as GoalInput), ...patch }))
+    if (patch.status !== undefined) (dtoPatch as { status?: string }).status = patch.status
+    const dto = await api.goals.update(id, dtoPatch)
+    set((s) => ({ goals: s.goals.map((g) => (g.id === id ? dtoToLegacyGoal(dto) : g)) }))
   },
 
   remove: async (id) => {
-    await window.api.goals.remove(id)
-    set((s) => ({
-      goals: s.goals.filter((g) => g.id !== id)
-    }))
+    await api.goals.remove(id)
+    set((s) => ({ goals: s.goals.filter((g) => g.id !== id) }))
   },
 
+  // Phase 1: milestones 暂时仍走 IPC,Phase 2 切到 HTTP
   loadMilestones: async (goalId) => {
     const list = await window.api.milestones.list(goalId)
     set((s) => ({ milestones: { ...s.milestones, [goalId]: list } }))
