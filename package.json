@@ -12,7 +12,10 @@
     "typecheck:web": "tsc --noEmit -p tsconfig.web.json --composite false",
     "typecheck": "npm run typecheck:node && npm run typecheck:web",
     "dist": "electron-vite build && electron-builder --win portable",
-    "dist:dir": "electron-vite build && electron-builder --win --dir"
+    "dist:dir": "electron-vite build && electron-builder --win --dir",
+    "pack": "bash scripts/pack.sh",
+    "pack:fast": "bash scripts/pack.sh --fast",
+    "pack:nocheck": "bash scripts/pack.sh --skip-check"
   },
   "build": {
     "appId": "com.todayfocuse.app",
