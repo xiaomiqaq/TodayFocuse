@@ -3,6 +3,7 @@ import { authPlugin } from './plugins/auth'
 import { errorPlugin } from './plugins/error'
 import { corsPlugin } from './plugins/cors'
 import { goalsRoutes } from './modules/goals/routes'
+import { ideasRoutes } from './modules/ideas/routes'
 
 export async function buildApp(): Promise<FastifyInstance> {
   const app = Fastify({
@@ -21,6 +22,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   }))
 
   await app.register(goalsRoutes, { prefix: '/api/v1' })
+  await app.register(ideasRoutes, { prefix: '/api/v1' })
 
   return app
 }
