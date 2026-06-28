@@ -1,0 +1,13 @@
+{
+  "name": "today-focuse-shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "commonjs",
+  "main": "./schemas/goal.ts",
+  "dependencies": {
+    "zod": "^3.23.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.0"
+  }
+}

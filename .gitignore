@@ -15,3 +15,6 @@ dist
 # Local dev env (Phase 1+)
 .env
 postgres_data
+
+# Shared sub-project (Phase 1+)
+shared/node_modules
