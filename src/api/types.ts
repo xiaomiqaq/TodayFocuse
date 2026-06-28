@@ -30,3 +30,47 @@ export interface GoalInputDTO {
   endDate: string
   color: string
 }
+
+export interface IdeaDTO {
+  id: number
+  content: string
+  color: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface IdeaInputDTO {
+  content: string
+  color?: string
+}
+
+export interface MilestoneDTO {
+  id: number
+  goalId: number
+  title: string
+  dueDate: string | null
+  completed: boolean
+  sortOrder: number
+  createdAt: string
+}
+
+export interface MilestoneInputDTO {
+  goalId: number
+  title: string
+  dueDate?: string | null
+  completed?: boolean
+  sortOrder?: number
+}
+
+export interface ReviewDTO {
+  date: string
+  mood: number | null
+  content: string | null
+  updatedAt: string
+}
+
+export interface ReviewInputDTO {
+  date: string
+  mood?: number | null
+  content?: string | null
+}

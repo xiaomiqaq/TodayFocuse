@@ -1,6 +1,11 @@
 import { goalsApi } from './goals'
+import { ideasApi } from './ideas'
+import { milestonesApi } from './milestones'
+import { reviewsApi } from './reviews'
 
-// Phase 1 只暴露 goals。其它领域在 Phase 2 加入。
 export const api = {
-  goals: goalsApi
+  goals: goalsApi,
+  ideas: ideasApi,
+  milestones: milestonesApi,
+  reviews: reviewsApi
 }
