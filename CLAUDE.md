@@ -21,6 +21,32 @@ To kill a stuck dev session from Git Bash:
 cmd.exe //c "taskkill /F /IM electron.exe /T 2>nul; exit 0"
 ```
 
+## Workflow: spec-first for non-trivial changes
+
+**Rule:** Before writing code for any non-trivial change, write a design spec first. This lets teammates — and their agents — see the next goal without spelunking through diffs or guessing intent from commits.
+
+**What counts as non-trivial (write a spec first):**
+- Crosses multiple files or process boundaries (main / preload / renderer / server)
+- Adds a new feature, domain, or entity
+- Changes architecture, data model, or IPC/API contract
+- Modifies DB schema (sqlite or Postgres)
+- Anything that will take more than ~30 min, or that you'd want to explain to a teammate before doing
+
+**What does NOT need a spec:** typo fixes, single-line bugfixes, comment-only changes, pure refactors with no behavior change.
+
+**Where specs live:**
+- Design spec → `docs/superpowers/specs/YYYY-MM-DD-<slug>.md`
+- Implementation plan (task-by-task, optional second pass) → `docs/superpowers/plans/YYYY-MM-DD-<slug>.md`
+- File naming: ISO date prefix + kebab-case slug; one file per spec
+
+**Required sections in a design spec:** Context (why) / 决策摘要 (decisions table) / 架构总览 (diagram) / 关键决策与权衡 (trade-offs) / 验证清单 (acceptance checklist). See `docs/superpowers/specs/2026-07-09-local-first-sync-design.md` as a template.
+
+**Active specs (read these before starting related work):**
+- `2026-06-28-backend-split-design.md` — original backend split (HTTP direct-connect) — **superseded** by the local-first direction
+- `2026-07-09-local-first-sync-design.md` — **current direction**: local sqlite primary + Postgres sync mirror via Push/Pull
+
+If a change contradicts or supersedes an existing spec, mark the old one's `状态:` field as "superseded by ..." rather than deleting it — history matters for future agents.
+
 ## Architecture
 
 Three-process Electron app scaffolded by `electron-vite`. All three are TypeScript and share types via `src/shared/types.ts`.
