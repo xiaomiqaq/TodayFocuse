@@ -193,7 +193,7 @@ export function registerGoalsIpc(): void {
     })
 
     // 返回时也计算最新进度
-    const rows = db.prepare('SELECT * FROM goals').all() as RawGoal[]
+    const rows = db.prepare('SELECT * FROM goals WHERE deleted_at IS NULL').all() as RawGoal[]
     const progressMap = computeProgress(rows)
     const decorated = decorate(rows, progressMap)
     return decorated.find((g) => g.id === id)!
