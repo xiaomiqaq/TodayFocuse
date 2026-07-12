@@ -53,6 +53,7 @@ function runMigrations(db: Database.Database): void {
   migrateGoalsLevelV4(db)
   migrateTasksParentIncrement(db)
   migrateDailyFocus(db)
+  migrateSyncColumns(db)
 }
 
 // 把 goals.level 收敛到 ('short','long');兼容历史 v1(type 列) 与 v2(year/mid/far)
@@ -185,5 +186,24 @@ function migrateTasksParentIncrement(db: Database.Database): void {
   if (cols.length === 0) return
   if (!cols.some((c) => c.name === 'parent_increment')) {
     db.exec('ALTER TABLE tasks ADD COLUMN parent_increment INTEGER NOT NULL DEFAULT 0')
+  }
+}
+
+// Phase A local-first sync: 给每张业务表追加 uid + deleted_at(已存在则跳过)
+function migrateSyncColumns(db: Database.Database): void {
+  const tables = [
+    'goals', 'tasks', 'milestones', 'ideas',
+    'pomodoro_sessions', 'daily_reviews', 'daily_focus', 'task_completions'
+  ]
+  for (const t of tables) {
+    const cols = tableColumns(db, t)
+    if (cols.length === 0) continue // 表不存在,由 SCHEMA_SQL 创建
+    if (!cols.some((c) => c.name === 'uid')) {
+      db.exec(`ALTER TABLE ${t} ADD COLUMN uid TEXT NOT NULL DEFAULT (lower(hex(randomblob(4))))`)
+    }
+    if (!cols.some((c) => c.name === 'deleted_at')) {
+      db.exec(`ALTER TABLE ${t} ADD COLUMN deleted_at TEXT`)
+    }
+    db.exec(`CREATE INDEX IF NOT EXISTS idx_${t}_deleted ON ${t}(deleted_at)`)
   }
 }
