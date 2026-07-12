@@ -22,6 +22,8 @@ model Goal {
   color        String    @default("#6366f1")
   createdAt    String    @map("created_at")
   updatedAt    String    @map("updated_at")
+  uid          String    @default(uuid()) @map("uid")
+  deletedAt    String?   @map("deleted_at")
 
   parent   Goal?  @relation("GoalToParent", fields: [parentId], references: [id], onDelete: SetNull)
   children Goal[] @relation("GoalToParent")
@@ -32,6 +34,9 @@ model Goal {
   @@index([level])
   @@index([status])
   @@index([parentId])
+  @@unique([uid])
+  @@index([deletedAt])
+  @@index([updatedAt])
   @@map("goals")
 }
 
@@ -41,8 +46,12 @@ model Idea {
   color     String @default("#6366f1")
   createdAt String @map("created_at")
   updatedAt String @map("updated_at")
+  uid       String @default(uuid()) @map("uid")
+  deletedAt String? @map("deleted_at")
 
   @@index([createdAt])
+  @@unique([uid])
+  @@index([deletedAt])
   @@map("ideas")
 }
 
@@ -54,11 +63,15 @@ model Milestone {
   completed Int    @default(0)
   sortOrder Int    @default(0) @map("sort_order")
   createdAt String @map("created_at")
+  uid       String @default(uuid()) @map("uid")
+  deletedAt String? @map("deleted_at")
 
   goal Goal @relation(fields: [goalId], references: [id], onDelete: Cascade)
   tasks Task[]
 
   @@index([goalId])
+  @@unique([uid])
+  @@index([deletedAt])
   @@map("milestones")
 }
 
@@ -67,7 +80,11 @@ model DailyReview {
   mood      Int?
   content   String?
   updatedAt String   @map("updated_at")
+  uid       String   @default(uuid()) @map("uid")
+  deletedAt String?  @map("deleted_at")
 
+  @@unique([uid])
+  @@index([deletedAt])
   @@map("daily_reviews")
 }
 
@@ -89,6 +106,8 @@ model Task {
   sortOrder          Int       @default(0) @map("sort_order")
   createdAt          String    @map("created_at")
   updatedAt          String    @map("updated_at")
+  uid                String    @default(uuid()) @map("uid")
+  deletedAt          String?   @map("deleted_at")
 
   goal        Goal?            @relation(fields: [goalId], references: [id], onDelete: SetNull)
   milestone   Milestone?       @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
@@ -101,6 +120,9 @@ model Task {
   @@index([status])
   @@index([dueDate])
   @@index([repeatType])
+  @@unique([uid])
+  @@index([deletedAt])
+  @@index([updatedAt])
   @@map("tasks")
 }
 
@@ -109,12 +131,16 @@ model TaskCompletion {
   taskId        Int    @map("task_id")
   completedDate String @map("completed_date")
   createdAt     String @map("created_at")
+  uid           String @default(uuid()) @map("uid")
+  deletedAt     String? @map("deleted_at")
 
   task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
 
   @@unique([taskId, completedDate])
   @@index([taskId])
   @@index([completedDate])
+  @@unique([uid])
+  @@index([deletedAt])
   @@map("task_completions")
 }
 
@@ -123,10 +149,14 @@ model DailyFocus {
   taskId   Int    @map("task_id")
   isManual Int    @default(0) @map("is_manual")
   setAt    String @map("set_at")
+  uid      String @default(uuid()) @map("uid")
+  deletedAt String? @map("deleted_at")
 
   task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
 
   @@index([taskId])
+  @@unique([uid])
+  @@index([deletedAt])
   @@map("daily_focus")
 }
 
@@ -139,11 +169,22 @@ model PomodoroSession {
   durationMinutes Int      @map("duration_minutes")
   type            String
   cancelled       Int      @default(0)
+  uid             String   @default(uuid()) @map("uid")
+  deletedAt       String?  @map("deleted_at")
 
   task Task? @relation(fields: [taskId], references: [id], onDelete: SetNull)
   goal Goal? @relation(fields: [goalId], references: [id], onDelete: SetNull)
 
   @@index([startedAt])
   @@index([taskId])
+  @@unique([uid])
+  @@index([deletedAt])
   @@map("pomodoro_sessions")
+}
+
+model SyncState {
+  key   String @id
+  value String
+
+  @@map("sync_state")
 }
