@@ -19,7 +19,7 @@ function normalizeTask(row: any): Task {
 export function registerTasksIpc(): void {
   ipcMain.handle('tasks:list', (_e, filter: TaskFilter | null) => {
     const db = getDb()
-    const where: string[] = ["t.status != 'cancelled'"]
+    const where: string[] = ["t.status != 'cancelled'", 't.deleted_at IS NULL']
     const params: Record<string, unknown> = {}
 
     if (filter?.goal_id) {
@@ -164,7 +164,8 @@ export function registerTasksIpc(): void {
 
   ipcMain.handle('tasks:remove', (_e, id: number) => {
     const db = getDb()
-    db.prepare('DELETE FROM tasks WHERE id = ?').run(id)
+    const now = new Date().toISOString()
+    db.prepare('UPDATE tasks SET deleted_at = ?, updated_at = ? WHERE id = ?').run(now, now, id)
   })
 
   ipcMain.handle('tasks:reorder', (_e, ids: number[]) => {

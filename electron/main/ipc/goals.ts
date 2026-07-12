@@ -114,7 +114,7 @@ function decorate(goals: RawGoal[], progressMap: Map<number, number>): Goal[] {
 export function registerGoalsIpc(): void {
   ipcMain.handle('goals:list', () => {
     const db = getDb()
-    const rows = db.prepare('SELECT * FROM goals ORDER BY status ASC, end_date ASC').all() as RawGoal[]
+    const rows = db.prepare('SELECT * FROM goals WHERE deleted_at IS NULL ORDER BY status ASC, end_date ASC').all() as RawGoal[]
     const taskAgg = fetchTaskCounts(db)
     for (const g of rows) {
       const agg = taskAgg.get(g.id)
@@ -201,8 +201,9 @@ export function registerGoalsIpc(): void {
 
   ipcMain.handle('goals:remove', (_e, id: number) => {
     const db = getDb()
-    // 子目标的 parent_id 会被 ON DELETE SET NULL 等价效果(我们没建外键,手动处理)
+    const now = new Date().toISOString()
+    // 子目标的 parent_id 仍然要先置 NULL(原行为)
     db.prepare('UPDATE goals SET parent_id = NULL WHERE parent_id = ?').run(id)
-    db.prepare('DELETE FROM goals WHERE id = ?').run(id)
+    db.prepare('UPDATE goals SET deleted_at = ?, updated_at = ? WHERE id = ?').run(now, now, id)
   })
 }

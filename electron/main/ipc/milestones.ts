@@ -13,7 +13,7 @@ interface MilestoneInput {
 export function registerMilestonesIpc(): void {
   ipcMain.handle('milestones:list', (_e, goalId: number) => {
     const db = getDb()
-    return db.prepare('SELECT * FROM milestones WHERE goal_id = ? ORDER BY sort_order, id')
+    return db.prepare('SELECT * FROM milestones WHERE goal_id = ? AND deleted_at IS NULL ORDER BY sort_order, id')
       .all(goalId) as Milestone[]
   })
 
@@ -54,6 +54,7 @@ export function registerMilestonesIpc(): void {
 
   ipcMain.handle('milestones:remove', (_e, id: number) => {
     const db = getDb()
-    db.prepare('DELETE FROM milestones WHERE id = ?').run(id)
+    const now = new Date().toISOString()
+    db.prepare('UPDATE milestones SET deleted_at = ? WHERE id = ?').run(now, id)
   })
 }
