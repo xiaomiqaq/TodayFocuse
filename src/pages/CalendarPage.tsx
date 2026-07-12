@@ -9,8 +9,6 @@ import { useTaskStore } from '@/stores/taskStore'
 import { TaskItem } from '@/components/tasks/TaskItem'
 import { TaskDialog } from '@/components/tasks/TaskDialog'
 import { useGoalStore } from '@/stores/goalStore'
-import { api } from '@/api'
-import { dtoToLegacyTask } from '@/api/adapter'
 import { Empty } from '@/components/ui/Empty'
 import { cn, toDateKey } from '@/lib/utils'
 import type { Task, RepeatType } from '@/lib/types'
@@ -47,8 +45,8 @@ export function CalendarPage() {
 
   const loadMonth = useCallback(async () => {
     // 简化: 取所有任务再做前端过滤
-    const dtos = await api.tasks.list({})
-    setAllTasks(dtos.map(dtoToLegacyTask))
+    const items = await window.api.tasks.list({})
+    setAllTasks(items)
   }, [])
 
   useEffect(() => {
