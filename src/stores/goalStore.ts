@@ -1,7 +1,5 @@
 import { create } from 'zustand'
 import type { Goal, GoalInput, Milestone } from '@/lib/types'
-import { api } from '@/api'
-import { dtoToLegacyGoal, legacyInputToDTO, stripUndefined, dtoToLegacyMilestone } from '@/api/adapter'
 
 interface GoalStore {
   goals: Goal[]
@@ -25,45 +23,44 @@ export const useGoalStore = create<GoalStore>((set, get) => ({
 
   load: async () => {
     set({ loading: true })
-    const dtos = await api.goals.list()
-    set({ goals: dtos.map(dtoToLegacyGoal), loading: false })
+    const goals = await window.api.goals.list()
+    set({ goals, loading: false })
   },
 
   add: async (input) => {
-    const dto = await api.goals.create(legacyInputToDTO(input))
-    const goal = dtoToLegacyGoal(dto)
+    const goal = await window.api.goals.create(input)
     set((s) => ({ goals: [goal, ...s.goals] }))
     return goal
   },
 
   update: async (id, patch) => {
-    const dtoPatch = stripUndefined(legacyInputToDTO({ ...({} as GoalInput), ...patch }))
-    if (patch.status !== undefined) (dtoPatch as { status?: string }).status = patch.status
-    const dto = await api.goals.update(id, dtoPatch)
-    set((s) => ({ goals: s.goals.map((g) => (g.id === id ? dtoToLegacyGoal(dto) : g)) }))
+    const updated = await window.api.goals.update(id, patch)
+    set((s) => ({ goals: s.goals.map((g) => (g.id === id ? updated : g)) }))
   },
 
   remove: async (id) => {
-    await api.goals.remove(id)
+    await window.api.goals.remove(id)
     set((s) => ({ goals: s.goals.filter((g) => g.id !== id) }))
   },
 
   loadMilestones: async (goalId) => {
-    const dtos = await api.milestones.list(goalId)
-    set((s) => ({ milestones: { ...s.milestones, [goalId]: dtos.map(dtoToLegacyMilestone) } }))
+    const list = await window.api.milestones.list(goalId)
+    set((s) => ({ milestones: { ...s.milestones, [goalId]: list } }))
   },
 
   addMilestone: async (goalId, title, dueDate) => {
-    const dto = await api.milestones.create({ goalId, title, dueDate: dueDate ?? null })
-    const m = dtoToLegacyMilestone(dto)
+    const m = await window.api.milestones.create({
+      goal_id: goalId,
+      title,
+      due_date: dueDate ?? null
+    })
     set((s) => ({
       milestones: { ...s.milestones, [goalId]: [...(s.milestones[goalId] ?? []), m] }
     }))
   },
 
   toggleMilestone: async (m) => {
-    const dto = await api.milestones.update(m.id, { completed: !m.completed })
-    const updated = dtoToLegacyMilestone(dto)
+    const updated = await window.api.milestones.update(m.id, { completed: !m.completed })
     set((s) => ({
       milestones: {
         ...s.milestones,
@@ -73,7 +70,7 @@ export const useGoalStore = create<GoalStore>((set, get) => ({
   },
 
   removeMilestone: async (id) => {
-    await api.milestones.remove(id)
+    await window.api.milestones.remove(id)
     set((s) => {
       const next = { ...s.milestones }
       for (const k of Object.keys(next)) {
