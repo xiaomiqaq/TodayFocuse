@@ -18,7 +18,7 @@ export function registerStatsIpc(): void {
         COALESCE(SUM(CASE WHEN cancelled=0 THEN duration_minutes ELSE 0 END), 0) AS focusMinutes,
         COUNT(CASE WHEN cancelled=0 AND type='focus' THEN 1 END) AS pomodoroCount
       FROM pomodoro_sessions
-      WHERE started_at >= ? AND started_at <= ?
+      WHERE started_at >= ? AND started_at <= ? AND deleted_at IS NULL
     `).get(from, to) as { focusMinutes: number; pomodoroCount: number }
 
     const taskRow = db.prepare(`
@@ -26,27 +26,28 @@ export function registerStatsIpc(): void {
         COUNT(CASE WHEN completed_at IS NOT NULL AND completed_at >= ? AND completed_at <= ? THEN 1 END) AS taskCompleted,
         COUNT(CASE WHEN created_at >= ? AND created_at <= ? THEN 1 END) AS taskCreated
       FROM tasks
+      WHERE deleted_at IS NULL
     `).get(from, to, from, to) as { taskCompleted: number; taskCreated: number }
 
     const focusByDay = db.prepare(`
       SELECT substr(started_at, 1, 10) AS date,
         SUM(CASE WHEN cancelled=0 THEN duration_minutes ELSE 0 END) AS focus
       FROM pomodoro_sessions
-      WHERE started_at >= ? AND started_at <= ?
+      WHERE started_at >= ? AND started_at <= ? AND deleted_at IS NULL
       GROUP BY substr(started_at, 1, 10)
     `).all(from, to) as Array<{ date: string; focus: number }>
 
     const completedByDay = db.prepare(`
       SELECT substr(completed_at, 1, 10) AS date, COUNT(*) AS completed
       FROM tasks
-      WHERE completed_at IS NOT NULL AND completed_at >= ? AND completed_at <= ?
+      WHERE completed_at IS NOT NULL AND completed_at >= ? AND completed_at <= ? AND deleted_at IS NULL
       GROUP BY substr(completed_at, 1, 10)
     `).all(from, to) as Array<{ date: string; completed: number }>
 
     const createdByDay = db.prepare(`
       SELECT substr(created_at, 1, 10) AS date, COUNT(*) AS created
       FROM tasks
-      WHERE created_at >= ? AND created_at <= ?
+      WHERE created_at >= ? AND created_at <= ? AND deleted_at IS NULL
       GROUP BY substr(created_at, 1, 10)
     `).all(from, to) as Array<{ date: string; created: number }>
 

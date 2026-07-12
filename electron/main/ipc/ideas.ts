@@ -5,7 +5,7 @@ import type { Idea, IdeaInput } from '../../../src/shared/types'
 export function registerIdeasIpc(): void {
   ipcMain.handle('ideas:list', () => {
     const db = getDb()
-    return db.prepare('SELECT * FROM ideas ORDER BY created_at DESC').all() as Idea[]
+    return db.prepare('SELECT * FROM ideas WHERE deleted_at IS NULL ORDER BY created_at DESC').all() as Idea[]
   })
 
   ipcMain.handle('ideas:create', (_e, input: IdeaInput) => {
@@ -44,6 +44,7 @@ export function registerIdeasIpc(): void {
 
   ipcMain.handle('ideas:remove', (_e, id: number) => {
     const db = getDb()
-    db.prepare('DELETE FROM ideas WHERE id = ?').run(id)
+    const now = new Date().toISOString()
+    db.prepare('UPDATE ideas SET deleted_at = ?, updated_at = ? WHERE id = ?').run(now, now, id)
   })
 }

@@ -18,6 +18,8 @@ export interface Goal {
   color: string
   created_at: string
   updated_at: string
+  uid: string
+  deleted_at: string | null
   // 运行时计算(非 DB 字段)
   progress?: number
   taskCount?: number
@@ -36,6 +38,8 @@ export interface Milestone {
   completed: boolean
   sort_order: number
   created_at: string
+  uid: string
+  deleted_at: string | null
 }
 
 export type TaskPriority = 0 | 1 | 2
@@ -60,6 +64,8 @@ export interface Task {
   sort_order: number
   created_at: string
   updated_at: string
+  uid: string
+  deleted_at: string | null
   // 运行时关联
   goal_title?: string | null
   goal_color?: string | null
@@ -77,6 +83,8 @@ export interface PomodoroSession {
   duration_minutes: number
   type: PomodoroType
   cancelled: boolean
+  uid: string
+  deleted_at: string | null
 }
 
 export interface DailyReview {
@@ -84,6 +92,8 @@ export interface DailyReview {
   mood: number | null
   content: string | null
   updated_at: string
+  uid: string
+  deleted_at: string | null
 }
 
 export interface DailyFocusState {
@@ -97,6 +107,8 @@ export interface Idea {
   color: string
   created_at: string
   updated_at: string
+  uid: string
+  deleted_at: string | null
 }
 
 // 创建/更新载荷
@@ -120,7 +132,7 @@ export interface Api {
   }
   milestones: {
     list(goalId: number): Promise<Milestone[]>
-    create(input: Omit<Milestone, 'id' | 'created_at' | 'completed' | 'sort_order'> & { completed?: boolean; sort_order?: number }): Promise<Milestone>
+    create(input: Omit<Milestone, 'id' | 'created_at' | 'completed' | 'sort_order' | 'uid' | 'deleted_at'> & { completed?: boolean; sort_order?: number }): Promise<Milestone>
     update(id: number, patch: Partial<Milestone>): Promise<Milestone>
     remove(id: number): Promise<void>
   }

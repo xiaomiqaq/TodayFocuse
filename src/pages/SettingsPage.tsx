@@ -1,37 +1,32 @@
 import { useState } from 'react'
-import { Settings as SettingsIcon, Check, AlertCircle } from 'lucide-react'
-import { getApiBase, setApiBase, getApiToken, setApiToken } from '@/api/config'
-import { http } from '@/api/client'
+import { Check } from 'lucide-react'
+
+const API_BASE_KEY = 'tf_api_base'
+const API_TOKEN_KEY = 'tf_api_token'
 
 export function SettingsPage() {
-  const [base, setBase] = useState(getApiBase())
-  const [token, setToken] = useState(getApiToken())
-  const [status, setStatus] = useState<'idle' | 'ok' | 'fail' | 'testing'>('idle')
-  const [errorMsg, setErrorMsg] = useState('')
+  const [base, setBase] = useState(() =>
+    localStorage.getItem(API_BASE_KEY) ?? 'http://localhost:3000')
+  const [token, setToken] = useState(() => localStorage.getItem(API_TOKEN_KEY) ?? '')
+  const [saved, setSaved] = useState(false)
 
-  const save = async () => {
-    setApiBase(base)
-    setApiToken(token)
-    setStatus('testing')
-    try {
-      await http<{ status: string }>('GET', '/api/v1/health')
-      setStatus('ok')
-    } catch (e) {
-      setStatus('fail')
-      setErrorMsg(e instanceof Error ? e.message : String(e))
-    }
+  const save = () => {
+    localStorage.setItem(API_BASE_KEY, base.replace(/\/$/, ''))
+    localStorage.setItem(API_TOKEN_KEY, token)
+    setSaved(true)
+    setTimeout(() => setSaved(false), 1500)
   }
 
   return (
     <div className="h-full flex flex-col">
       <div className="px-8 pt-8 pb-4">
         <div className="text-xs text-muted mb-1">设置</div>
-        <h1 className="text-3xl font-bold tracking-tight">服务端连接</h1>
+        <h1 className="text-3xl font-bold tracking-tight">同步配置</h1>
       </div>
       <div className="flex-1 overflow-y-auto px-8 pb-8">
         <div className="card p-5 max-w-xl space-y-4">
           <label className="block space-y-1">
-            <span className="text-xs text-muted">API 地址</span>
+            <span className="text-xs text-muted">同步服务端地址</span>
             <input
               className="input"
               value={base}
@@ -50,25 +45,15 @@ export function SettingsPage() {
             />
           </label>
           <div className="flex items-center gap-3">
-            <button className="btn-primary" onClick={save}>保存并测试</button>
-            {status === 'ok' && (
+            <button className="btn-primary" onClick={save}>保存</button>
+            {saved && (
               <span className="text-xs text-success flex items-center gap-1">
-                <Check size={12} /> 连接成功
-              </span>
-            )}
-            {status === 'fail' && (
-              <span className="text-xs text-danger flex items-center gap-1">
-                <AlertCircle size={12} /> {errorMsg || '连接失败'}
-              </span>
-            )}
-            {status === 'testing' && (
-              <span className="text-xs text-muted flex items-center gap-1">
-                <SettingsIcon size={12} className="animate-spin" /> 测试中...
+                <Check size={12} /> 已保存
               </span>
             )}
           </div>
           <p className="text-[11px] text-muted">
-            Phase 1 阶段:Goals 走远程 API,其它领域仍走本地 SQLite。Phase 2 会全部切换。
+            Phase A:数据已全部走本地 IPC。这两项配置将在 Phase C 的同步 worker 中读取并发起 HTTP 请求。
           </p>
         </div>
       </div>

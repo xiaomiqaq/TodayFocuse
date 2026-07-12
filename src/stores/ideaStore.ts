@@ -1,7 +1,5 @@
 import { create } from 'zustand'
 import type { Idea, IdeaInput } from '@/lib/types'
-import { api } from '@/api'
-import { dtoToLegacyIdea, legacyInputToIdeaDTO } from '@/api/adapter'
 
 interface IdeaStore {
   ideas: Idea[]
@@ -26,25 +24,23 @@ export const useIdeaStore = create<IdeaStore>((set, get) => ({
 
   load: async () => {
     set({ loading: true })
-    const dtos = await api.ideas.list()
-    set({ ideas: dtos.map(dtoToLegacyIdea), loading: false })
+    const ideas = await window.api.ideas.list()
+    set({ ideas, loading: false })
   },
 
   add: async (input) => {
-    const dto = await api.ideas.create({ content: input.content, color: input.color })
-    const idea = dtoToLegacyIdea(dto)
+    const idea = await window.api.ideas.create(input)
     set((s) => ({ ideas: [idea, ...s.ideas] }))
     return idea
   },
 
   update: async (id, patch) => {
-    const dtoPatch = legacyInputToIdeaDTO(patch)
-    const dto = await api.ideas.update(id, dtoPatch)
-    set((s) => ({ ideas: s.ideas.map((i) => (i.id === id ? dtoToLegacyIdea(dto) : i)) }))
+    const updated = await window.api.ideas.update(id, patch)
+    set((s) => ({ ideas: s.ideas.map((i) => (i.id === id ? updated : i)) }))
   },
 
   remove: async (id) => {
-    await api.ideas.remove(id)
+    await window.api.ideas.remove(id)
     set((s) => ({ ideas: s.ideas.filter((i) => i.id !== id) }))
   },
 

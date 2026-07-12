@@ -1,6 +1,5 @@
 import { create } from 'zustand'
 import type { PomodoroType } from '@/lib/types'
-import { api } from '@/api'
 
 type Phase = 'idle' | 'running' | 'paused'
 
@@ -120,12 +119,12 @@ export const usePomodoroStore = create<PomodoroStore>((set, get) => {
       // 完成
       const completedAt = new Date().toISOString()
       const mins = mode === 'focus' ? settings.focus : mode === 'short_break' ? settings.shortBreak : settings.longBreak
-      api.pomodoro.save({
-        taskId,
-        goalId,
-        durationMinutes: mins,
+      window.api.pomodoro.save({
+        task_id: taskId,
+        goal_id: goalId,
+        duration_minutes: mins,
         type: mode,
-        completedAt: completedAt,
+        completed_at: completedAt,
         cancelled: false
       }).catch((e) => console.error('pomodoro save failed:', e))
 
